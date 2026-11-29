@@ -694,16 +694,9 @@ def ensure_game_hand_triggers(data: dict) -> bool:
                     if abs(ctr.get("posX", 0) - 16.5) < 1.0 and abs(ctr.get("posZ", 0)) < 2.0:
                         ctr["posZ"] = 7.5
 
-    # 6. Удобная обзорная камера (CameraStates)
-    if "CameraStates" not in data or not data["CameraStates"]:
-        data["CameraStates"] = {
-            "1": {
-                "Position": {"x": 0.0, "y": 1.0, "z": 0.0},
-                "Rotation": {"x": 62.0, "y": 0.0, "z": 0.0},
-                "Distance": 46.0,
-                "Zoomed": False
-            }
-        }
+    # 6. Удаляем CameraStates, если он был сохранён некорректным объектом в TTS
+    if "CameraStates" in data:
+        del data["CameraStates"]
         changed = True
 
     return changed

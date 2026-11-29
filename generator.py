@@ -2123,14 +2123,6 @@ class DeckGenerator:
                 "TableURL": table_url or "",
                 "Sky": "Sky_Custom" if sky_url else "Sky_Cathedral",
                 "SkyURL": sky_url or "",
-                "CameraStates": {
-                    "1": {
-                        "Position": {"x": 0.0, "y": 1.0, "z": 0.0},
-                        "Rotation": {"x": 62.0, "y": 0.0, "z": 0.0},
-                        "Distance": 46.0,
-                        "Zoomed": False
-                    }
-                },
                 "Note": f"Колода: {deck_title} ({card_counter} карт). Сгенерировано в Tabletop Simulator Deck Builder.",
                 "Rules": "Разложите карточки по тирам: S, A+, A, B+, B, C+, C!",
                 "TabStates": {},
