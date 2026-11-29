@@ -18,7 +18,7 @@
 
 ## 🚀 Запуск программы
 
-Готовый архив программы всегда доступен в разделе **[Releases](https://github.com/Niffrai/TableTopeCard34/releases)** (файл `TableTopCard34_v1.0.2.zip`).
+Готовый архив программы всегда доступен в разделе **[Releases](https://github.com/Niffrai/TableTopeCard34/releases)** (файл `TableTopCard34_0.2_alpha.zip`).
 
 ### Windows 🪟
 1. Установите **[Python 3.10+](https://www.python.org/downloads/)** (обязательно отметьте галочку **«Add python.exe to PATH»**).
