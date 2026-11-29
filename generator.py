@@ -372,25 +372,25 @@ def create_default_scripting_triggers() -> list[dict]:
 
 def get_tier_table_xml_ui() -> str:
     """Возвращает экранный XML UI интерфейс для кнопок управления тир-листом в Tabletop Simulator."""
-    return '''<Panel id="TierControlPanel" rectAlignment="LowerCenter" width="1140" height="70" offsetXY="0 15">
-    <Image color="#141824EE" />
-    <HorizontalLayout spacing="8" padding="10 10 10 10" childForceExpandWidth="false">
-        <Button color="#FF3C64" onClick="btnTier_S" width="55" text="S" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
-        <Button color="#FF6932" onClick="btnTier_Ap" width="55" text="A+" fontSize="20" fontStyle="Bold" textColor="#FFFFFF" />
-        <Button color="#FFA028" onClick="btnTier_A" width="55" text="A" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
-        <Button color="#F5D232" onClick="btnTier_Bp" width="55" text="B+" fontSize="20" fontStyle="Bold" textColor="#1E1E1E" />
-        <Button color="#A0D23C" onClick="btnTier_B" width="55" text="B" fontSize="22" fontStyle="Bold" textColor="#1E1E1E" />
-        <Button color="#14C8C8" onClick="btnTier_Cp" width="55" text="C+" fontSize="20" fontStyle="Bold" textColor="#FFFFFF" />
-        <Button color="#5A6ED2" onClick="btnTier_C" width="55" text="C" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
-        <Panel width="12" />
-        <Button color="#C0392B" onClick="btnSFW" width="110" text="🗑 SFW" fontSize="18" fontStyle="Bold" textColor="#FFFFFF" />
-        <Button color="#8E44AD" onClick="btnAI" width="100" text="✨ AI" fontSize="18" fontStyle="Bold" textColor="#FFFFFF" />
-        <Panel width="8" />
-        <Button color="#34495E" onClick="btnZoomIn" width="45" text="+" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
-        <Button color="#2C3E50" onClick="btnZoomReset" width="50" text="1:1" fontSize="16" fontStyle="Bold" textColor="#FFFFFF" />
-        <Button color="#34495E" onClick="btnZoomOut" width="45" text="-" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
-        <Panel width="12" />
-        <Button color="#D4AC0D" onClick="btnDraw" width="170" text="🎴 ВЗЯТЬ КАРТУ" fontSize="17" fontStyle="Bold" textColor="#1A1A1A" />
+    return '''<Panel id="TierControlPanel" rectAlignment="LowerCenter" width="1380" height="60" offsetXY="0 15">
+    <Image color="#121622F2" />
+    <HorizontalLayout spacing="8" padding="12 12 8 8" childForceExpandWidth="false" childForceExpandHeight="false" childAlignment="MiddleCenter">
+        <Button color="#FF3C64" onClick="btnTier_S" preferredWidth="75" minWidth="65" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="S" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#FF6932" onClick="btnTier_Ap" preferredWidth="75" minWidth="65" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="A+" fontSize="20" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#FFA028" onClick="btnTier_A" preferredWidth="75" minWidth="65" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="A" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#F5D232" onClick="btnTier_Bp" preferredWidth="75" minWidth="65" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="B+" fontSize="20" fontStyle="Bold" textColor="#1E1E1E" />
+        <Button color="#A0D23C" onClick="btnTier_B" preferredWidth="75" minWidth="65" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="B" fontSize="22" fontStyle="Bold" textColor="#1E1E1E" />
+        <Button color="#14C8C8" onClick="btnTier_Cp" preferredWidth="75" minWidth="65" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="C+" fontSize="20" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#5A6ED2" onClick="btnTier_C" preferredWidth="75" minWidth="65" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="C" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
+        <Panel preferredWidth="12" minWidth="12" flexibleWidth="0" preferredHeight="42" minHeight="42" />
+        <Button color="#C0392B" onClick="btnSFW" preferredWidth="115" minWidth="100" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="✕ SFW" fontSize="16" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#8E44AD" onClick="btnAI" preferredWidth="105" minWidth="90" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="✦ AI" fontSize="16" fontStyle="Bold" textColor="#FFFFFF" />
+        <Panel preferredWidth="8" minWidth="8" flexibleWidth="0" preferredHeight="42" minHeight="42" />
+        <Button color="#34495E" onClick="btnZoomIn" preferredWidth="48" minWidth="42" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="+" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#2C3E50" onClick="btnZoomReset" preferredWidth="58" minWidth="50" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="1:1" fontSize="15" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#34495E" onClick="btnZoomOut" preferredWidth="48" minWidth="42" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="-" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
+        <Panel preferredWidth="12" minWidth="12" flexibleWidth="0" preferredHeight="42" minHeight="42" />
+        <Button color="#D4AC0D" onClick="btnDraw" preferredWidth="220" minWidth="200" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="ВЗЯТЬ КАРТУ" fontSize="17" fontStyle="Bold" textColor="#1A1A1A" />
     </HorizontalLayout>
 </Panel>'''
 
@@ -407,7 +407,7 @@ local AI_ZONE_GUID   = "trgai0"
 local DRAW_POS = {16.5, 1.8, 0.0}
 local AI_POS   = {16.5, 2.0, -7.5}
 local DECK_POS = {16.5, 2.0, 7.5}
-local CARD_SCALE = {0.72, 1.0, 0.72}
+local CARD_SCALE = {0.58, 1.0, 0.58}
 
 local TIERS = {
     ["S"]  = { z =  13.2, color = {1.0,  0.24, 0.39} },
@@ -620,7 +620,7 @@ function placeCardInTier(tier, pcolor)
     local t_info = TIERS[tier]
     if not t_info then return end
 
-    local MAX_COLS = 13
+    local MAX_COLS = 15
     local MAX_ROWS = 2
     local MAX_CAPACITY = MAX_COLS * MAX_ROWS
 
@@ -648,8 +648,8 @@ function placeCardInTier(tier, pcolor)
     local col = count % MAX_COLS
     local row = math.floor(count / MAX_COLS)
 
-    local target_x = -17.0 + col * 2.1
-    local target_z = t_info.z + (row == 0 and 0.4 or -0.4)
+    local target_x = -17.0 + col * 1.8
+    local target_z = t_info.z + (row == 0 and 0.35 or -0.35)
 
     card.setScale(CARD_SCALE)
     card.setPositionSmooth({target_x, 1.2 + (row * 0.05), target_z})
@@ -751,15 +751,15 @@ def create_tier_table_image(output_path: str):
         draw.rounded_rectangle([lane_x1, y1, lane_x2, y2], radius=10, fill=(28, 33, 44), outline=(48, 56, 75), width=2)
 
         # Сетки слотов для карт внутри ряда
-        slot_w = int(row_h * 0.70)
-        slot_h = row_h - 16
-        slot_margin_y = y1 + 8
-        for s_idx in range(13):
-            sx1 = lane_x1 + 14 + s_idx * (slot_w + 14)
+        slot_w = 95
+        slot_h = 134
+        slot_margin_y = y1 + (row_h - slot_h) // 2
+        for s_idx in range(16):
+            sx1 = lane_x1 + 14 + s_idx * (slot_w + 12)
             sx2 = sx1 + slot_w
             if sx2 > lane_x2 - 10:
                 break
-            draw.rounded_rectangle([sx1, slot_margin_y, sx2, slot_margin_y + slot_h], radius=6, outline=(42, 49, 66), width=1)
+            draw.rounded_rectangle([sx1, slot_margin_y, sx2, slot_margin_y + slot_h], radius=5, outline=(42, 49, 66), width=1)
 
     # Зона для колоды (справа)
     deck_x1 = W - margin_left - deck_area_w
@@ -769,8 +769,8 @@ def create_tier_table_image(output_path: str):
     draw.rounded_rectangle([deck_x1, deck_y1, deck_x2, deck_y2], radius=12, fill=(24, 28, 38), outline=(180, 140, 50), width=3)
 
     center_x = (deck_x1 + deck_x2) // 2
-    slot_w = 270
-    slot_h = 360
+    slot_w = 200
+    slot_h = 280
     half_w = slot_w // 2
     half_h = slot_h // 2
 
@@ -2074,7 +2074,7 @@ class DeckGenerator:
                     "Transform": {
                         "posX": 16.5, "posY": 1.5, "posZ": 7.5,
                         "rotX": 0.0, "rotY": 180.0, "rotZ": 180.0,
-                        "scaleX": 0.72, "scaleY": 1.0, "scaleZ": 0.72
+                        "scaleX": 0.58, "scaleY": 1.0, "scaleZ": 0.58
                     },
                     "Nickname": f"Card {card_counter}",
                     "CardID": card_id,
@@ -2093,9 +2093,9 @@ class DeckGenerator:
                 "rotX": 0.0,
                 "rotY": 180.0,
                 "rotZ": 180.0,
-                "scaleX": 0.72,
+                "scaleX": 0.58,
                 "scaleY": 1.0,
-                "scaleZ": 0.72
+                "scaleZ": 0.58
             },
             "Nickname": deck_title,
             "Description": f"Колода из {card_counter} карт ({len(sheets)} листов).",
