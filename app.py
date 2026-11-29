@@ -636,13 +636,15 @@ def ensure_game_hand_triggers(data: dict) -> bool:
         changed = True
 
     # 2. Проверяем триггеры колод (ScriptingTrigger)
-    script_triggers = [o for o in objs if isinstance(o, dict) and o.get("Name") == "ScriptingTrigger" and o.get("GUID") in {"trgdek", "trgdrw", "trgai0"}]
-    needs_trigger_refresh = (len(script_triggers) < 3) or any(
-        t.get("GUID") == "trgdek" and (abs(t.get("Transform", {}).get("posX", 0) - 35.0) > 1.0 or abs(t.get("Transform", {}).get("posZ", 0) - 13.5) > 1.0)
+    all_trigger_guids = {"trgdek", "trgdrw", "trgai0", "a00001", "a00002", "a00003"}
+    script_triggers = [o for o in objs if isinstance(o, dict) and o.get("Name") == "ScriptingTrigger" and o.get("GUID") in all_trigger_guids]
+    has_valid_new_triggers = len([t for t in script_triggers if t.get("GUID") in {"a00001", "a00002", "a00003"}]) == 3
+    needs_trigger_refresh = not has_valid_new_triggers or any(
+        t.get("GUID") == "a00001" and (abs(t.get("Transform", {}).get("posX", 0) - 35.0) > 1.0 or abs(t.get("Transform", {}).get("posZ", 0) - 13.5) > 1.0)
         for t in script_triggers
     )
     if needs_trigger_refresh:
-        objs[:] = [o for o in objs if not (isinstance(o, dict) and o.get("Name") == "ScriptingTrigger" and o.get("GUID") in {"trgdek", "trgdrw", "trgai0"})]
+        objs[:] = [o for o in objs if not (isinstance(o, dict) and o.get("Name") == "ScriptingTrigger" and o.get("GUID") in all_trigger_guids)]
         objs.extend(create_default_scripting_triggers())
         changed = True
 

@@ -319,14 +319,14 @@ def create_default_hand_triggers() -> list[dict]:
 
 def create_default_scripting_triggers() -> list[dict]:
     """Создает 3 скрытые триггерные зоны (ScriptingTrigger) для автоматики колод:
-    - trgdek: Зона основной колоды (posX: 35.0, posZ: 13.5)
-    - trgdrw: Зона вытягивания/показа карты (posX: 35.0, posZ: 0.0)
-    - trgai0: Зона AI колоды (posX: 35.0, posZ: -13.5)
+    - a00001: Зона основной колоды (posX: 35.0, posZ: 13.5)
+    - a00002: Зона вытягивания/показа карты (posX: 35.0, posZ: 0.0)
+    - a00003: Зона AI колоды (posX: 35.0, posZ: -13.5)
     """
     zones = [
-        ("DeckZone", "trgdek", 35.0,  13.5, 8.0, 4.0, 8.0),
-        ("DrawZone", "trgdrw", 35.0,   0.0, 8.0, 4.0, 8.0),
-        ("AiZone",   "trgai0", 35.0, -13.5, 8.0, 4.0, 8.0),
+        ("DeckZone", "a00001", 35.0,  13.5, 8.0, 4.0, 8.0),
+        ("DrawZone", "a00002", 35.0,   0.0, 8.0, 4.0, 8.0),
+        ("AiZone",   "a00003", 35.0, -13.5, 8.0, 4.0, 8.0),
     ]
     triggers = []
     for name, guid, px, pz, sx, sy, sz in zones:
@@ -374,23 +374,23 @@ def get_tier_table_xml_ui() -> str:
     """Возвращает экранный XML UI интерфейс для кнопок управления тир-листом в Tabletop Simulator."""
     return '''<Panel id="TierControlPanel" rectAlignment="LowerCenter" width="1380" height="60" offsetXY="0 15">
     <Image color="#121622F2" />
-    <HorizontalLayout spacing="8" padding="12 12 8 8" childForceExpandWidth="false" childForceExpandHeight="false" childAlignment="MiddleCenter">
-        <Button color="#FF3C64" onClick="btnTier_S" preferredWidth="75" minWidth="65" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="S" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
-        <Button color="#FF6932" onClick="btnTier_Ap" preferredWidth="75" minWidth="65" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="A+" fontSize="20" fontStyle="Bold" textColor="#FFFFFF" />
-        <Button color="#FFA028" onClick="btnTier_A" preferredWidth="75" minWidth="65" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="A" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
-        <Button color="#F5D232" onClick="btnTier_Bp" preferredWidth="75" minWidth="65" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="B+" fontSize="20" fontStyle="Bold" textColor="#1E1E1E" />
-        <Button color="#A0D23C" onClick="btnTier_B" preferredWidth="75" minWidth="65" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="B" fontSize="22" fontStyle="Bold" textColor="#1E1E1E" />
-        <Button color="#14C8C8" onClick="btnTier_Cp" preferredWidth="75" minWidth="65" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="C+" fontSize="20" fontStyle="Bold" textColor="#FFFFFF" />
-        <Button color="#5A6ED2" onClick="btnTier_C" preferredWidth="75" minWidth="65" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="C" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
-        <Panel preferredWidth="12" minWidth="12" flexibleWidth="0" preferredHeight="42" minHeight="42" />
-        <Button color="#C0392B" onClick="btnSFW" preferredWidth="115" minWidth="100" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="✕ SFW" fontSize="16" fontStyle="Bold" textColor="#FFFFFF" />
-        <Button color="#8E44AD" onClick="btnAI" preferredWidth="105" minWidth="90" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="✦ AI" fontSize="16" fontStyle="Bold" textColor="#FFFFFF" />
-        <Panel preferredWidth="8" minWidth="8" flexibleWidth="0" preferredHeight="42" minHeight="42" />
-        <Button color="#34495E" onClick="btnZoomIn" preferredWidth="48" minWidth="42" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="+" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
-        <Button color="#2C3E50" onClick="btnZoomReset" preferredWidth="58" minWidth="50" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="1:1" fontSize="15" fontStyle="Bold" textColor="#FFFFFF" />
-        <Button color="#34495E" onClick="btnZoomOut" preferredWidth="48" minWidth="42" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="-" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
-        <Panel preferredWidth="12" minWidth="12" flexibleWidth="0" preferredHeight="42" minHeight="42" />
-        <Button color="#D4AC0D" onClick="btnDraw" preferredWidth="220" minWidth="200" preferredHeight="42" minHeight="42" flexibleWidth="0" flexibleHeight="0" text="ВЗЯТЬ КАРТУ" fontSize="17" fontStyle="Bold" textColor="#1A1A1A" />
+    <HorizontalLayout spacing="8" padding="10 10 8 8" childForceExpandWidth="false" childForceExpandHeight="false" childAlignment="MiddleCenter">
+        <Button color="#FF3C64" onClick="btnTier_S" width="75" height="44" text="S" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#FF6932" onClick="btnTier_Ap" width="75" height="44" text="A+" fontSize="20" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#FFA028" onClick="btnTier_A" width="75" height="44" text="A" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#F5D232" onClick="btnTier_Bp" width="75" height="44" text="B+" fontSize="20" fontStyle="Bold" textColor="#1E1E1E" />
+        <Button color="#A0D23C" onClick="btnTier_B" width="75" height="44" text="B" fontSize="22" fontStyle="Bold" textColor="#1E1E1E" />
+        <Button color="#14C8C8" onClick="btnTier_Cp" width="75" height="44" text="C+" fontSize="20" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#5A6ED2" onClick="btnTier_C" width="75" height="44" text="C" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
+        <Panel width="12" height="44" />
+        <Button color="#C0392B" onClick="btnSFW" width="115" height="44" text="✕ SFW" fontSize="16" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#8E44AD" onClick="btnAI" width="105" height="44" text="✦ AI" fontSize="16" fontStyle="Bold" textColor="#FFFFFF" />
+        <Panel width="8" height="44" />
+        <Button color="#34495E" onClick="btnZoomIn" width="48" height="44" text="+" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#2C3E50" onClick="btnZoomReset" width="58" height="44" text="1:1" fontSize="15" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#34495E" onClick="btnZoomOut" width="48" height="44" text="-" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
+        <Panel width="12" height="44" />
+        <Button color="#D4AC0D" onClick="btnDraw" width="220" height="44" text="ВЗЯТЬ КАРТУ" fontSize="17" fontStyle="Bold" textColor="#1A1A1A" />
     </HorizontalLayout>
 </Panel>'''
 
@@ -400,9 +400,9 @@ def get_tier_table_lua_script() -> str:
     return '''-- Tabletop Simulator Tier List Automation Script
 -- Generated by TableTopCard34
 
-local DECK_ZONE_GUID = "trgdek"
-local DRAW_ZONE_GUID = "trgdrw"
-local AI_ZONE_GUID   = "trgai0"
+local DECK_ZONE_GUID = "a00001"
+local DRAW_ZONE_GUID = "a00002"
+local AI_ZONE_GUID   = "a00003"
 
 local DRAW_POS = {35.0, 1.8, 0.0}
 local AI_POS   = {35.0, 2.0, -13.5}
@@ -434,22 +434,28 @@ local draw_zone = nil
 local ai_zone   = nil
 
 function onLoad(saved_data)
-    if saved_data and saved_data ~= "" then
-        local ok, loaded = pcall(function() return JSON.decode(saved_data) end)
-        if ok and type(loaded) == "table" and loaded.tier_counts then
-            for t, cnt in pairs(loaded.tier_counts) do
-                if tier_cards[t] then
-                    for i = 1, cnt do
-                        table.insert(tier_cards[t], true)
+    pcall(function()
+        if saved_data and saved_data ~= "" then
+            local ok, loaded = pcall(function() return JSON.decode(saved_data) end)
+            if ok and type(loaded) == "table" and loaded.tier_counts then
+                for t, cnt in pairs(loaded.tier_counts) do
+                    if tier_cards[t] then
+                        for i = 1, cnt do
+                            table.insert(tier_cards[t], true)
+                        end
                     end
                 end
             end
         end
-    end
+    end)
 
-    deck_zone = getObjectFromGUID(DECK_ZONE_GUID)
-    draw_zone = getObjectFromGUID(DRAW_ZONE_GUID)
-    ai_zone   = getObjectFromGUID(AI_ZONE_GUID)
+    Wait.frames(function()
+        pcall(function()
+            deck_zone = getObjectFromGUID(DECK_ZONE_GUID)
+            draw_zone = getObjectFromGUID(DRAW_ZONE_GUID)
+            ai_zone   = getObjectFromGUID(AI_ZONE_GUID)
+        end)
+    end, 2)
 end
 
 function onSave()
@@ -687,8 +693,8 @@ function placeCardInTier(tier, pcolor)
     local t_info = TIERS[tier]
     if not t_info then return end
 
-    local MAX_COLS = 15
-    local MAX_ROWS = 2
+    local MAX_COLS = 35
+    local MAX_ROWS = 3
     local MAX_CAPACITY = MAX_COLS * MAX_ROWS
 
     local active_cards = {}
@@ -714,12 +720,21 @@ function placeCardInTier(tier, pcolor)
 
     local col = count % MAX_COLS
     local row = math.floor(count / MAX_COLS)
+    if row > 2 then row = 2 end
 
-    local target_x = -34.0 + col * 3.7
-    local target_z = t_info.z + (row == 0 and 0.5 or -0.5)
+    local target_x = -35.5 + col * 1.46
+    local z_offset = 0.0
+    if row == 0 then
+        z_offset = 1.85
+    elseif row == 1 then
+        z_offset = 0.0
+    elseif row == 2 then
+        z_offset = -1.85
+    end
+    local target_z = t_info.z + z_offset
 
     card.setScale(CARD_SCALE)
-    card.setPositionSmooth({target_x, 1.2 + (row * 0.05), target_z})
+    card.setPositionSmooth({target_x, 1.2 + (row * 0.03), target_z})
     card.setRotationSmooth({0, 180, 0})
 
     table.insert(tier_cards[tier], card)
@@ -817,16 +832,22 @@ def create_tier_table_image(output_path: str):
         lane_x2 = lane_x1 + lanes_w
         draw.rounded_rectangle([lane_x1, y1, lane_x2, y2], radius=10, fill=(28, 33, 44), outline=(48, 56, 75), width=2)
 
-        # Сетки слотов для карт внутри ряда
-        slot_w = 95
-        slot_h = 134
-        slot_margin_y = y1 + (row_h - slot_h) // 2
-        for s_idx in range(16):
-            sx1 = lane_x1 + 14 + s_idx * (slot_w + 12)
-            sx2 = sx1 + slot_w
-            if sx2 > lane_x2 - 10:
-                break
-            draw.rounded_rectangle([sx1, slot_margin_y, sx2, slot_margin_y + slot_h], radius=5, outline=(42, 49, 66), width=1)
+        # Сетки слотов для карт внутри ряда (3 строки аккуратных слотов)
+        slot_w = 34
+        slot_h = 48
+        slot_gap_x = 8
+        slot_step_x = slot_w + slot_gap_x
+        slot_margin_x = lane_x1 + 8
+
+        row_y_offsets = [y1 + 10, y1 + 64, y1 + 118]
+
+        for ry in row_y_offsets:
+            for s_idx in range(40):
+                sx1 = slot_margin_x + s_idx * slot_step_x
+                sx2 = sx1 + slot_w
+                if sx2 > lane_x2 - 12:
+                    break
+                draw.rounded_rectangle([sx1, ry, sx2, ry + slot_h], radius=3, outline=(52, 62, 82), width=1)
 
     # Зона для колоды (справа)
     deck_x1 = W - margin_left - deck_area_w
