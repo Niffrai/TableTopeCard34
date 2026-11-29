@@ -1050,6 +1050,7 @@ def export_single_tts_deck(deck_type: str, filename: str) -> tuple[io.BytesIO | 
         z.writestr("deck_meta.json", json.dumps({
             "deck_id": stable_id,
             "deck_title": save_name,
+            "deck_type": deck_type,
             "base_url": f"http://tts-card-generator.local/decks/{stable_id}",
             "version": 3
         }, ensure_ascii=False, indent=2))
@@ -1088,8 +1089,9 @@ def export_single_tts_deck(deck_type: str, filename: str) -> tuple[io.BytesIO | 
     return buf, clean_name, None
 
 
-def unpack_and_import_deck_zip(zip_bytes: bytes, raw_filename: str, saves_dir: Path) -> dict:
-    """Распаковывает один ZIP-архив колоды, регистрирует ассеты только в кэше TTS (Mods/Images) и чинит геометрию."""
+def unpack_and_import_deck_zip(zip_bytes: bytes, raw_filename: str, saves_dir: Path, force_type: Optional[str] = None) -> dict:
+    """Распаковывает один ZIP-архив колоды, автоматически определяет тип (game или saved_object),
+    регистрирует ассеты в кэше TTS (Mods/Images) и чинит геометрию."""
     deck_name = re.sub(r'(_TTS_Package)?\.zip$', '', raw_filename, flags=re.I).strip() or "Friend_Deck"
     clean_name = re.sub(r'[\\/*?:"<>| ]', '_', deck_name)
     mods_images_dir = get_tts_mods_images_dir(saves_dir)
@@ -1108,6 +1110,7 @@ def unpack_and_import_deck_zip(zip_bytes: bytes, raw_filename: str, saves_dir: P
                         out_f.write(z.read(item.filename))
 
         meta_deck_id = None
+        meta_deck_type = None
         meta_file = tmp_dir / "deck_meta.json"
         if meta_file.exists():
             try:
@@ -1118,32 +1121,56 @@ def unpack_and_import_deck_zip(zip_bytes: bytes, raw_filename: str, saves_dir: P
                         clean_name = re.sub(r'[\\/*?:"<>| ]', '_', deck_name)
                     if mdata.get("deck_id"):
                         meta_deck_id = mdata["deck_id"]
+                    if mdata.get("deck_type") in ("game", "saved_object"):
+                        meta_deck_type = mdata["deck_type"]
             except Exception:
                 pass
 
-        # Гарантируем наличие стола и неба
-        table_file = tmp_dir / "tier_table.png"
-        if not table_file.exists():
-            create_tier_table_image(str(table_file))
-        sky_file = tmp_dir / "custom_sky.jpg"
-        if not sky_file.exists():
-            create_dark_anime_skybox(str(sky_file))
-
+        # Автоопределение типа: game (есть поле/фон) vs saved_object (без поля и фона)
+        save_json_src = tmp_dir / "deck_save.json"
+        parsed_save_data = None
         referenced_names = set()
         json_deck_id = None
-        if (tmp_dir / "deck_save.json").exists():
+        if save_json_src.exists():
             try:
-                with open(tmp_dir / "deck_save.json", "r", encoding="utf-8") as jf:
-                    raw_urls = extract_all_urls_from_save(json.load(jf))
+                with open(save_json_src, "r", encoding="utf-8") as jf:
+                    parsed_save_data = json.load(jf)
+                    raw_urls = extract_all_urls_from_save(parsed_save_data)
                     json_deck_id = extract_existing_deck_id(raw_urls)
                     for u in raw_urls:
                         bf = os.path.basename(urllib.request.url2pathname(urllib.parse.urlparse(u).path)) if u.startswith("file:///") else os.path.basename(u)
                         if bf:
                             referenced_names.add(bf.lower())
             except Exception:
-                pass
+                parsed_save_data = None
 
-        known_assets = {"card_back.png", "tier_table.png", "custom_sky.jpg"}
+        table_file = tmp_dir / "tier_table.png"
+        sky_file = tmp_dir / "custom_sky.jpg"
+        has_env_in_zip = table_file.exists() or sky_file.exists()
+
+        if force_type in ("game", "saved_object"):
+            detected_type = force_type
+        elif meta_deck_type in ("game", "saved_object"):
+            detected_type = meta_deck_type
+        elif parsed_save_data is not None:
+            has_table_or_sky = bool(
+                parsed_save_data.get("Table")
+                or parsed_save_data.get("TableURL")
+                or parsed_save_data.get("Sky")
+                or parsed_save_data.get("SkyURL")
+            )
+            detected_type = "game" if (has_table_or_sky or has_env_in_zip) else "saved_object"
+        else:
+            detected_type = "game" if has_env_in_zip else "saved_object"
+
+        # Для Game гарантируем наличие стола и неба; для Object они не нужны
+        if detected_type == "game":
+            if not table_file.exists():
+                create_tier_table_image(str(table_file))
+            if not sky_file.exists():
+                create_dark_anime_skybox(str(sky_file))
+
+        known_assets = {"card_back.png", "tier_table.png", "custom_sky.jpg"} if detected_type == "game" else {"card_back.png"}
         file_map = {
             f: tmp_dir / f
             for f in os.listdir(tmp_dir)
@@ -1164,27 +1191,47 @@ def unpack_and_import_deck_zip(zip_bytes: bytes, raw_filename: str, saves_dir: P
                 json.dump({
                     "deck_id": stable_id,
                     "deck_title": deck_name,
+                    "deck_type": detected_type,
                     "base_url": f"http://tts-card-generator.local/decks/{stable_id}",
                     "version": 3
                 }, mf, ensure_ascii=False, indent=2)
         except Exception:
             pass
 
-        existing_numbers = []
-        for f in os.listdir(saves_dir):
-            m = re.search(r"^TS_Save_(\d+)\.json$", f)
-            if m:
-                existing_numbers.append(int(m.group(1)))
+        next_num = None
+        if detected_type == "saved_object":
+            so_dir = saves_dir / "Saved Objects"
+            so_dir.mkdir(parents=True, exist_ok=True)
+            base_obj_name = clean_name or "Friend_Deck"
+            save_json_file = so_dir / f"{base_obj_name}.json"
+            save_png_file = so_dir / f"{base_obj_name}.png"
+            if save_json_file.exists():
+                try:
+                    existing_d = json.loads(save_json_file.read_text(encoding="utf-8"))
+                    existing_id = extract_existing_deck_id(extract_all_urls_from_save(existing_d))
+                    if existing_id != stable_id:
+                        suffix = 2
+                        while (so_dir / f"{base_obj_name}_{suffix}.json").exists():
+                            suffix += 1
+                        save_json_file = so_dir / f"{base_obj_name}_{suffix}.json"
+                        save_png_file = so_dir / f"{base_obj_name}_{suffix}.png"
+                except Exception:
+                    pass
+        else:
+            existing_numbers = []
+            for f in os.listdir(saves_dir):
+                m = re.search(r"^TS_Save_(\d+)\.json$", f)
+                if m:
+                    existing_numbers.append(int(m.group(1)))
 
-        next_num = max(existing_numbers, default=0) + 1
-        save_json_file = saves_dir / f"TS_Save_{next_num}.json"
-        save_png_file = saves_dir / f"TS_Save_{next_num}.png"
+            next_num = max(existing_numbers, default=0) + 1
+            save_json_file = saves_dir / f"TS_Save_{next_num}.json"
+            save_png_file = saves_dir / f"TS_Save_{next_num}.png"
 
         has_deck_save_json = False
-        if (tmp_dir / "deck_save.json").exists():
+        if parsed_save_data is not None:
             try:
-                with open(tmp_dir / "deck_save.json", "r", encoding="utf-8") as jf:
-                    save_data = json.load(jf)
+                save_data = parsed_save_data
 
                 def replace_file_uris(obj):
                     if isinstance(obj, dict):
@@ -1201,7 +1248,20 @@ def unpack_and_import_deck_zip(zip_bytes: bytes, raw_filename: str, saves_dir: P
 
                 replace_file_uris(save_data)
                 repair_deck_json_geometry(save_data, file_map)
-                save_data["SaveName"] = deck_name
+                if detected_type == "saved_object":
+                    save_data["SaveName"] = ""
+                    save_data["Date"] = ""
+                    for env_key in ("Table", "TableURL", "Sky", "SkyURL"):
+                        save_data.pop(env_key, None)
+                else:
+                    save_data["SaveName"] = deck_name
+                    if not save_data.get("TableURL") and "tier_table.png" in url_map:
+                        save_data["Table"] = "Table_Custom"
+                        save_data["TableURL"] = url_map["tier_table.png"]
+                    if not save_data.get("SkyURL") and "custom_sky.jpg" in url_map:
+                        save_data["Sky"] = "Sky_Custom"
+                        save_data["SkyURL"] = url_map["custom_sky.jpg"]
+
                 with open(save_json_file, "w", encoding="utf-8") as out_jf:
                     json.dump(save_data, out_jf, ensure_ascii=False, indent=2)
                 has_deck_save_json = True
@@ -1229,8 +1289,8 @@ def unpack_and_import_deck_zip(zip_bytes: bytes, raw_filename: str, saves_dir: P
                 })
 
             back_uri = url_map.get("card_back.png", "")
-            table_uri = url_map.get("tier_table.png", "")
-            sky_uri = url_map.get("custom_sky.jpg", "")
+            table_uri = url_map.get("tier_table.png", "") if detected_type == "game" else ""
+            sky_uri = url_map.get("custom_sky.jpg", "") if detected_type == "game" else ""
 
             generator.create_tts_deck_json(
                 json_path=str(save_json_file),
@@ -1239,10 +1299,10 @@ def unpack_and_import_deck_zip(zip_bytes: bytes, raw_filename: str, saves_dir: P
                 deck_title=deck_name,
                 table_url=table_uri,
                 sky_url=sky_uri,
-                is_saved_game=True
+                is_saved_game=(detected_type == "game")
             )
 
-        # Генерируем стандартную квадратную миниатюру 256x256 PNG для меню Save & Load
+        # Генерируем стандартную квадратную миниатюру 256x256 PNG для меню Save & Load / Saved Objects
         thumb_written = False
         safe_title_no_space = re.sub(r'[\\/*?:"<>|\r\n\t]', '_', deck_name).strip()
         icon_candidates = [
@@ -1263,10 +1323,12 @@ def unpack_and_import_deck_zip(zip_bytes: bytes, raw_filename: str, saves_dir: P
         if not thumb_written and sheet_paths:
             create_save_thumbnail(str(sheet_paths[0]), str(save_png_file), crop_first_card=True)
 
-    clean_save_file_infos(saves_dir, exclude_files={save_json_file.name})
+    if detected_type == "game":
+        clean_save_file_infos(saves_dir, exclude_files={save_json_file.name})
 
     return {
         "success": True,
+        "deck_type": detected_type,
         "save_num": next_num,
         "save_file": str(save_json_file.name),
         "save_name": deck_name
@@ -1413,6 +1475,11 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
             return
 
         if url_path == "/api/export-zip":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            export_type = qs.get("type", ["game"])[0]
+            if export_type not in ("game", "saved_object"):
+                export_type = "game"
+
             sheet_filenames = sorted(
                 [f for f in os.listdir(OUTPUT_DIR) if f.startswith("deck_sheet_") and f.endswith(".png")],
                 key=natural_sheet_sort_key
@@ -1422,12 +1489,12 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
                 return
 
             table_path = os.path.join(OUTPUT_DIR, "tier_table.png")
-            if not os.path.exists(table_path):
-                create_tier_table_image(table_path)
-
             sky_path = os.path.join(OUTPUT_DIR, "custom_sky.jpg")
-            if not os.path.exists(sky_path):
-                create_dark_anime_skybox(sky_path)
+            if export_type == "game":
+                if not os.path.exists(table_path):
+                    create_tier_table_image(table_path)
+                if not os.path.exists(sky_path):
+                    create_dark_anime_skybox(sky_path)
 
             back_path = os.path.join(OUTPUT_DIR, "card_back.png")
 
@@ -1475,10 +1542,11 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
                 sheet_paths.append(sp)
             if os.path.exists(back_path):
                 file_map["card_back.png"] = Path(back_path)
-            if os.path.exists(table_path):
-                file_map["tier_table.png"] = Path(table_path)
-            if os.path.exists(sky_path):
-                file_map["custom_sky.jpg"] = Path(sky_path)
+            if export_type == "game":
+                if os.path.exists(table_path):
+                    file_map["tier_table.png"] = Path(table_path)
+                if os.path.exists(sky_path):
+                    file_map["custom_sky.jpg"] = Path(sky_path)
 
             stable_id = get_deck_stable_id(deck_title, sheet_paths)
             base_url = f"http://tts-card-generator.local/decks/{stable_id}"
@@ -1529,9 +1597,9 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
                     sheets=sheets_info,
                     back_url=url_map.get("card_back.png", ""),
                     deck_title=deck_title,
-                    table_url=url_map.get("tier_table.png", ""),
-                    sky_url=url_map.get("custom_sky.jpg", ""),
-                    is_saved_game=True
+                    table_url=url_map.get("tier_table.png", "") if export_type == "game" else "",
+                    sky_url=url_map.get("custom_sky.jpg", "") if export_type == "game" else "",
+                    is_saved_game=(export_type == "game")
                 )
                 with open(temp_save_json, "r", encoding="utf-8") as sf:
                     deck_save_text = sf.read()
@@ -1549,6 +1617,7 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
                     z.writestr("deck_meta.json", json.dumps({
                         "deck_id": stable_id,
                         "deck_title": deck_title,
+                        "deck_type": export_type,
                         "base_url": base_url,
                         "version": 3
                     }, ensure_ascii=False, indent=2))

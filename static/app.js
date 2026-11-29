@@ -1625,9 +1625,20 @@ document.addEventListener("DOMContentLoaded", () => {
   if (btnExportZip) {
     btnExportZip.addEventListener("click", () => {
       const deckTitle = (deckTitleInput && deckTitleInput.value.trim()) || "Custom_Deck";
-      downloadZipWithProgress("/api/export-zip", {
-        title: `📦 Экспорт колоды «${deckTitle}»`,
+      downloadZipWithProgress("/api/export-zip?type=game", {
+        title: `📦 Экспорт Игры «${deckTitle}»`,
         defaultFilename: `${deckTitle}.zip`
+      });
+    });
+  }
+
+  const btnExportZipObject = document.getElementById("btn-export-zip-object");
+  if (btnExportZipObject) {
+    btnExportZipObject.addEventListener("click", () => {
+      const deckTitle = (deckTitleInput && deckTitleInput.value.trim()) || "Custom_Deck";
+      downloadZipWithProgress("/api/export-zip?type=saved_object", {
+        title: `📦 Экспорт Объекта «${deckTitle}»`,
+        defaultFilename: `${deckTitle}_Object.zip`
       });
     });
   }
@@ -1666,9 +1677,13 @@ document.addEventListener("DOMContentLoaded", () => {
           const data = await res.json();
           if (data.success) {
             if (data.is_collection) {
-              showToast(`Архив-коллекция успешно импортирована! Добавлено колод: ${data.count}. Все колоды сохранены в Tabletop Simulator.`, "success", "Коллекция импортирована", 8000);
+              const gamesCount = (data.decks || []).filter(d => d.deck_type !== "saved_object").length;
+              const objCount = (data.decks || []).filter(d => d.deck_type === "saved_object").length;
+              showToast(`Коллекция импортирована! Игр (Save & Load): ${gamesCount}, Saved Objects: ${objCount}.`, "success", "Коллекция импортирована", 9000);
+            } else if (data.deck_type === "saved_object") {
+              showToast(`Колода от друга импортирована в Saved Objects ("${data.save_file}")! Откройте Objects → Saved Objects в игре.`, "success", "Импортировано в Saved Objects", 9000);
             } else {
-              showToast(`Колода от друга успешно импортирована! Сохранение #${data.save_num} ("${data.save_file}"). Загрузите через Games -> Save & Load.`, "success", "Колода импортирована", 9000);
+              showToast(`Колода от друга импортирована как Игра (#${data.save_num}: "${data.save_file}")! Загрузите через Games → Save & Load.`, "success", "Импортировано в Save & Load", 9000);
             }
             loadInstalledDecks();
           } else {
