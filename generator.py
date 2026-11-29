@@ -319,14 +319,14 @@ def create_default_hand_triggers() -> list[dict]:
 
 def create_default_scripting_triggers() -> list[dict]:
     """Создает 3 скрытые триггерные зоны (ScriptingTrigger) для автоматики колод:
-    - trgdek: Зона основной колоды (posZ: 10.5)
+    - trgdek: Зона основной колоды (posZ: 9.0)
     - trgdrw: Зона вытягивания/показа карты (posZ: 0.0)
-    - trgai0: Зона AI колоды (posZ: -10.5)
+    - trgai0: Зона AI колоды (posZ: -9.0)
     """
     zones = [
-        ("DeckZone", "trgdek", 16.5,  10.5, 7.0, 4.0, 8.0),
-        ("DrawZone", "trgdrw", 16.5,   0.0, 7.0, 4.0, 8.0),
-        ("AiZone",   "trgai0", 16.5, -10.5, 7.0, 4.0, 8.0),
+        ("DeckZone", "trgdek", 16.5,   9.0, 7.0, 4.0, 8.0),
+        ("DrawZone", "trgdrw", 16.5,   0.0, 7.0, 4.0, 7.0),
+        ("AiZone",   "trgai0", 16.5,  -9.0, 7.0, 4.0, 8.0),
     ]
     triggers = []
     for name, guid, px, pz, sx, sy, sz in zones:
@@ -405,8 +405,8 @@ local DRAW_ZONE_GUID = "trgdrw"
 local AI_ZONE_GUID   = "trgai0"
 
 local DRAW_POS = {16.5, 1.8, 0.0}
-local AI_POS   = {16.5, 2.0, -10.5}
-local DECK_POS = {16.5, 2.0, 10.5}
+local AI_POS   = {16.5, 2.0, -9.0}
+local DECK_POS = {16.5, 2.0, 9.0}
 local CARD_SCALE = {0.58, 1.0, 0.58}
 
 local TIERS = {
@@ -841,20 +841,20 @@ def create_tier_table_image(output_path: str):
     half_w = slot_w // 2
     half_h = slot_h // 2
 
-    # 1. Верхний слот: ОСНОВНАЯ КОЛОДА (posZ: 10.5, Y: 290)
-    s1_y = 290
+    # 1. Верхний слот: ОСНОВНАЯ КОЛОДА (posZ: 9.0, Y: 330)
+    s1_y = 330
     draw.rounded_rectangle([center_x - half_w, s1_y - half_h, center_x + half_w, s1_y + half_h], radius=10, fill=(34, 40, 56), outline=(220, 180, 70), width=2)
     draw.text((center_x, s1_y - 18), "MAIN DECK", fill=(240, 210, 120), font=font_title, anchor="mm")
     draw.text((center_x, s1_y + 18), "ОСНОВНАЯ КОЛОДА", fill=(170, 160, 130), font=font_sub, anchor="mm")
 
-    # 2. Центральный слот: DRAW HERE / ТЕКУЩАЯ КАРТА (posZ: 0.0, Y: 768)
-    s2_y = 768
+    # 2. Центральный слот: DRAW HERE / ТЕКУЩАЯ КАРТА (posZ: 0.0, Y: 720)
+    s2_y = 720
     draw.rounded_rectangle([center_x - half_w, s2_y - half_h, center_x + half_w, s2_y + half_h], radius=10, fill=(38, 44, 62), outline=(240, 200, 80), width=2)
     draw.text((center_x, s2_y - 18), "DRAW HERE", fill=(240, 210, 100), font=font_title, anchor="mm")
     draw.text((center_x, s2_y + 18), "ТЕКУЩАЯ КАРТА", fill=(180, 170, 140), font=font_sub, anchor="mm")
 
-    # 3. Нижний слот: AI DECK / КОЛОДА AI (posZ: -10.5, Y: 1246)
-    s3_y = 1246
+    # 3. Нижний слот: AI DECK / КОЛОДА AI (posZ: -9.0, Y: 1110)
+    s3_y = 1110
     draw.rounded_rectangle([center_x - half_w, s3_y - half_h, center_x + half_w, s3_y + half_h], radius=10, fill=(36, 32, 54), outline=(170, 110, 220), width=2)
     draw.text((center_x, s3_y - 18), "AI DECK", fill=(210, 150, 255), font=font_title, anchor="mm")
     draw.text((center_x, s3_y + 18), "КОЛОДА AI", fill=(160, 130, 190), font=font_sub, anchor="mm")
@@ -2139,7 +2139,7 @@ class DeckGenerator:
                 contained_objects.append({
                     "Name": "Card",
                     "Transform": {
-                        "posX": 16.5, "posY": 1.5, "posZ": 10.5,
+                        "posX": 16.5, "posY": 1.5, "posZ": 9.0,
                         "rotX": 0.0, "rotY": 180.0, "rotZ": 180.0,
                         "scaleX": 0.58, "scaleY": 1.0, "scaleZ": 0.58
                     },
@@ -2150,13 +2150,13 @@ class DeckGenerator:
                     }
                 })
 
-        # Колода появляется прямо в верхней зоне "MAIN DECK" на тир-столе (posX: 16.5, posZ: 10.5)
+        # Колода появляется прямо в верхней зоне "MAIN DECK" на тир-столе (posX: 16.5, posZ: 9.0)
         deck_object = {
             "Name": "DeckCustom",
             "Transform": {
                 "posX": 16.5,
                 "posY": 1.5,
-                "posZ": 10.5,
+                "posZ": 9.0,
                 "rotX": 0.0,
                 "rotY": 180.0,
                 "rotZ": 180.0,
