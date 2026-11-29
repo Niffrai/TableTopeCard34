@@ -439,6 +439,27 @@ local deck_zone = nil
 local draw_zone = nil
 local ai_zone   = nil
 
+local function applyCardPhysics(obj)
+    if not obj or obj.isDestroyed() then return end
+    pcall(function()
+        obj.mass = 1.4
+        obj.drag = 1.2
+        obj.angular_drag = 2.5
+        obj.bounciness = 0.0
+        obj.dynamic_friction = 0.75
+        obj.static_friction = 0.85
+    end)
+end
+
+function onObjectSpawn(spawned_object)
+    if spawned_object and not spawned_object.isDestroyed() then
+        local tag = spawned_object.tag
+        if tag == "Card" or tag == "Deck" then
+            applyCardPhysics(spawned_object)
+        end
+    end
+end
+
 function getTierFromCoords(x, z)
     if x < -37.0 or x > 23.0 then return nil end
     if z >= 16.16 and z <= 25.5 then
@@ -511,6 +532,7 @@ function repackTier(tier)
         local target_z = t_info.z + z_offset
 
         c.setScale(CARD_SCALE)
+        applyCardPhysics(c)
         c.setPositionSmooth({target_x, 1.2 + (row * 0.03), target_z})
         c.setRotationSmooth({0, 180, 0})
     end
@@ -549,6 +571,13 @@ function onLoad(saved_data)
             draw_zone = getObjectFromGUID(DRAW_ZONE_GUID)
             ai_zone   = getObjectFromGUID(AI_ZONE_GUID)
             initTierCardsFromTable()
+
+            local all = getAllObjects()
+            for _, o in ipairs(all) do
+                if o and not o.isDestroyed() and (o.tag == "Card" or o.tag == "Deck") then
+                    applyCardPhysics(o)
+                end
+            end
         end)
     end, 2)
 end
@@ -702,6 +731,7 @@ function takeCardToDraw(source)
             callback_function = function(spawned_card)
                 if spawned_card and not spawned_card.isDestroyed() then
                     spawned_card.setScale(CARD_SCALE)
+                    applyCardPhysics(spawned_card)
                     if spawned_card.is_face_down then
                         spawned_card.flip()
                     else
@@ -712,6 +742,7 @@ function takeCardToDraw(source)
         })
     elseif source.tag == "Card" then
         source.setScale(CARD_SCALE)
+        applyCardPhysics(source)
         source.setPositionSmooth(DRAW_POS)
         if source.is_face_down then
             source.flip()
@@ -2287,7 +2318,7 @@ class DeckGenerator:
                 "PlayerCounts": [1, 8],
                 "Tags": ["Card Games", "Custom Deck", "Adult", "TTS_Deck_Builder"],
                 "Creator": "TTS_Deck_Builder",
-                "Gravity": 0.5,
+                "Gravity": 1.0,
                 "PlayArea": 0.5,
                 "Table": "Table_Custom",
                 "TableURL": table_url or "",
@@ -2343,7 +2374,7 @@ class DeckGenerator:
                 "GameComplexity": "",
                 "Tags": ["Custom Deck", "Cards", "TTS_Deck_Builder"],
                 "Creator": "TTS_Deck_Builder",
-                "Gravity": 0.5,
+                "Gravity": 1.0,
                 "PlayArea": 0.5,
                 "DateSaved": datetime.now().isoformat(),
                 "ObjectStates": [deck_object]
