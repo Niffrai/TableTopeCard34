@@ -579,13 +579,11 @@ function onObjectDrop(player_color, dropped_object)
             end
             table.insert(tier_cards[target_tier], dropped_object)
             repackTier(target_tier)
-            broadcastToAll("Карта перемещена в тир " .. target_tier .. ".", TIERS[target_tier].color)
         end
     else
         if old_tier then
             table.remove(tier_cards[old_tier], old_idx)
             repackTier(old_tier)
-            broadcastToAll("Карта убрана из тира " .. old_tier .. ".", {0.7, 0.7, 0.7})
         end
     end
 end
@@ -751,7 +749,7 @@ function btnDraw(arg1, arg2)
             end
             return
         else
-            broadcastToAll("Все карты в колодах закончились!", {1, 0.3, 0.3})
+            broadcastToColor("Колода не найдена или карты закончились! Положите колоду в слот MAIN DECK.", pcolor, {1, 0.3, 0.3})
             return
         end
     end
@@ -767,7 +765,6 @@ function btnSFW(arg1, arg2)
         return
     end
     card.destruct()
-    broadcastToAll("Карта сброшена (SFW).", {0.8, 0.8, 0.8})
 end
 
 function btnAI(arg1, arg2)
@@ -780,7 +777,6 @@ function btnAI(arg1, arg2)
     card.setScale(CARD_SCALE)
     card.setPositionSmooth(AI_POS)
     card.setRotationSmooth({0, 180, 180})
-    broadcastToAll("Карта отправлена в колоду AI.", {0.75, 0.5, 0.95})
 end
 
 function btnZoomIn(arg1, arg2)
@@ -825,8 +821,6 @@ function placeCardInTier(tier, pcolor)
 
     table.insert(tier_cards[tier], card)
     repackTier(tier)
-
-    broadcastToAll("Карта отправлена в тир " .. tier .. ".", t_info.color)
 end
 
 function btnTier_S(a1, a2)  placeCardInTier("S", resolvePlayerColor(a1, a2)) end
