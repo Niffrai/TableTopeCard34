@@ -603,13 +603,22 @@ def repair_deck_json_geometry(data: dict, file_map: dict[str, Path]) -> bool:
 
 
 def ensure_game_hand_triggers(data: dict) -> bool:
-    """Гарантирует наличие 6 цветовых зон рук (HandTrigger) в игровом сохранении для коопа."""
+    """Гарантирует наличие 6 цветовых зон рук (HandTrigger) по краям стола в игровом сохранении."""
     objs = data.get("ObjectStates")
     if not isinstance(objs, list):
         return False
-    has_triggers = any(isinstance(o, dict) and o.get("Name") == "HandTrigger" for o in objs)
-    if has_triggers:
-        return False
+    existing_triggers = [o for o in objs if isinstance(o, dict) and o.get("Name") == "HandTrigger"]
+    if existing_triggers:
+        # Если в сохранении остались старые координаты (-16.5 / 16.5), обновляем их на широкие края стола
+        default_guids = {"hndwht", "hndred", "hndblu", "hndgrn", "hndylw", "hndprp"}
+        needs_reposition = any(
+            t.get("GUID") in default_guids and abs(t.get("Transform", {}).get("posZ", 0)) < 25.0
+            for t in existing_triggers
+        )
+        if not needs_reposition:
+            return False
+        objs[:] = [o for o in objs if not (isinstance(o, dict) and o.get("Name") == "HandTrigger" and o.get("GUID") in default_guids)]
+
     data.setdefault("Hands", {
         "Enable": True,
         "DisableUnused": False,

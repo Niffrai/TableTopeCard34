@@ -265,14 +265,14 @@ def sync_deck_assets_to_mod_cache(assets_dir: Path, stable_id: str, mods_images_
 
 
 def create_default_hand_triggers() -> list[dict]:
-    """Создает 6 цветовых зон (HandTrigger) вокруг стола, чтобы до 6 игроков могли выбрать цвет и управлять картами."""
+    """Создает 6 цветовых зон (HandTrigger) по внешним деревянным краям стола, не перекрывая сетку Tier List."""
     seats = [
-        ("White",  "hndwht", -12.0, -16.5, 0.0),
-        ("Red",    "hndred",   0.0, -16.5, 0.0),
-        ("Blue",   "hndblu",  12.0, -16.5, 0.0),
-        ("Green",  "hndgrn",  12.0,  16.5, 180.0),
-        ("Yellow", "hndylw",   0.0,  16.5, 180.0),
-        ("Purple", "hndprp", -12.0,  16.5, 180.0),
+        ("White",  "hndwht", -26.0, -32.0, 0.0),
+        ("Red",    "hndred",   0.0, -32.0, 0.0),
+        ("Blue",   "hndblu",  26.0, -32.0, 0.0),
+        ("Green",  "hndgrn",  26.0,  32.0, 180.0),
+        ("Yellow", "hndylw",   0.0,  32.0, 180.0),
+        ("Purple", "hndprp", -26.0,  32.0, 180.0),
     ]
     triggers = []
     for color_name, guid, px, pz, ry in seats:
@@ -286,9 +286,9 @@ def create_default_hand_triggers() -> list[dict]:
                 "rotX": 0.0,
                 "rotY": ry,
                 "rotZ": 0.0,
-                "scaleX": 8.0,
+                "scaleX": 10.0,
                 "scaleY": 4.0,
-                "scaleZ": 4.5
+                "scaleZ": 5.0
             },
             "Nickname": "",
             "Description": "",
