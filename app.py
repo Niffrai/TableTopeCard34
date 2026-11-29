@@ -25,7 +25,8 @@ from generator import (
     get_tts_cache_filename, get_tts_mods_images_dir, get_tts_mods_raw_dir, get_tts_meta_dir,
     get_deck_stable_id, sync_deck_assets_to_mod_cache, sync_files_to_mod_cache,
     natural_sheet_sort_key, detect_sheet_geometry, create_save_thumbnail,
-    create_default_hand_triggers
+    create_default_hand_triggers, create_default_scripting_triggers,
+    get_tier_table_lua_script
 )
 
 PORT = 5000
@@ -603,30 +604,84 @@ def repair_deck_json_geometry(data: dict, file_map: dict[str, Path]) -> bool:
 
 
 def ensure_game_hand_triggers(data: dict) -> bool:
-    """Гарантирует наличие 6 цветовых зон рук (HandTrigger) по краям стола в игровом сохранении."""
+    """Гарантирует правильную разметку стола в игровом сохранении:
+    - 6 зон рук HandTrigger по внешним краям стола (posZ: ±32.0)
+    - 3 триггера ScriptingTrigger (trgdek, trgdrw, trgai0) для автоматизации
+    - Встроенный Lua-скрипт кнопок тиров и сброса
+    - Освещение +10%
+    - Начальная позиция колоды в слоте MAIN DECK (posZ: 7.5)
+    """
     objs = data.get("ObjectStates")
     if not isinstance(objs, list):
         return False
-    existing_triggers = [o for o in objs if isinstance(o, dict) and o.get("Name") == "HandTrigger"]
-    if existing_triggers:
-        # Если в сохранении остались старые координаты (-16.5 / 16.5), обновляем их на широкие края стола
-        default_guids = {"hndwht", "hndred", "hndblu", "hndgrn", "hndylw", "hndprp"}
-        needs_reposition = any(
-            t.get("GUID") in default_guids and abs(t.get("Transform", {}).get("posZ", 0)) < 25.0
-            for t in existing_triggers
-        )
-        if not needs_reposition:
-            return False
-        objs[:] = [o for o in objs if not (isinstance(o, dict) and o.get("Name") == "HandTrigger" and o.get("GUID") in default_guids)]
 
-    data.setdefault("Hands", {
-        "Enable": True,
-        "DisableUnused": False,
-        "Hiding": 0,
-        "HandStates": []
-    })
-    objs.extend(create_default_hand_triggers())
-    return True
+    changed = False
+
+    # 1. Проверяем зоны игроков (HandTrigger)
+    existing_hand_triggers = [o for o in objs if isinstance(o, dict) and o.get("Name") == "HandTrigger"]
+    default_hand_guids = {"hndwht", "hndred", "hndblu", "hndgrn", "hndylw", "hndprp"}
+    needs_hand_reposition = not existing_hand_triggers or any(
+        t.get("GUID") in default_hand_guids and abs(t.get("Transform", {}).get("posZ", 0)) < 25.0
+        for t in existing_hand_triggers
+    )
+    if needs_hand_reposition:
+        objs[:] = [o for o in objs if not (isinstance(o, dict) and o.get("Name") == "HandTrigger" and o.get("GUID") in default_hand_guids)]
+        data.setdefault("Hands", {
+            "Enable": True,
+            "DisableUnused": False,
+            "Hiding": 0,
+            "HandStates": []
+        })
+        objs.extend(create_default_hand_triggers())
+        changed = True
+
+    # 2. Проверяем триггеры колод (ScriptingTrigger)
+    existing_script_guids = {o.get("GUID") for o in objs if isinstance(o, dict) and o.get("Name") == "ScriptingTrigger"}
+    required_script_guids = {"trgdek", "trgdrw", "trgai0"}
+    if not required_script_guids.issubset(existing_script_guids):
+        objs[:] = [o for o in objs if not (isinstance(o, dict) and o.get("Name") == "ScriptingTrigger" and o.get("GUID") in required_script_guids)]
+        objs.extend(create_default_scripting_triggers())
+        changed = True
+
+    # 3. Проверяем LuaScript
+    current_lua = data.get("LuaScript", "")
+    if "btnTier_" not in current_lua or "DECK_ZONE_GUID" not in current_lua:
+        data["LuaScript"] = get_tier_table_lua_script()
+        data["LuaScriptState"] = ""
+        data["XmlUI"] = ""
+        changed = True
+
+    # 4. Проверяем освещение (Lighting)
+    lighting = data.get("Lighting")
+    if not lighting or lighting.get("LightIntensity", 0) < 0.48:
+        data["Lighting"] = {
+            "LightIntensity": 0.50,
+            "LightColor": {"r": 0.98, "g": 0.96, "b": 1.0},
+            "AmbientIntensity": 0.95,
+            "AmbientType": 1,
+            "AmbientSkyColor": {"r": 0.32, "g": 0.28, "b": 0.42},
+            "AmbientEquatorColor": {"r": 0.24, "g": 0.22, "b": 0.32},
+            "AmbientGroundColor": {"r": 0.14, "g": 0.12, "b": 0.18},
+            "ReflectionIntensity": 0.18,
+            "LutIndex": 0,
+            "LutContribution": 1.0,
+            "LutURL": ""
+        }
+        changed = True
+
+    # 5. Проверяем позицию колоды: если она по центру (posZ: 0), сдвигаем в MAIN DECK (posZ: 7.5)
+    for obj in objs:
+        if isinstance(obj, dict) and obj.get("Name") == "DeckCustom":
+            tr = obj.get("Transform", {})
+            if abs(tr.get("posX", 0) - 16.5) < 1.0 and abs(tr.get("posZ", 0)) < 2.0:
+                tr["posZ"] = 7.5
+                changed = True
+                for cobj in obj.get("ContainedObjects", []):
+                    ctr = cobj.get("Transform", {})
+                    if abs(ctr.get("posX", 0) - 16.5) < 1.0 and abs(ctr.get("posZ", 0)) < 2.0:
+                        ctr["posZ"] = 7.5
+
+    return changed
 
 
 def sync_and_migrate_save_if_needed(fpath: Path, data: dict, assets_path: Optional[Path], saves_dir: Path) -> dict:
