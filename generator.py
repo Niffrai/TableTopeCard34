@@ -374,23 +374,23 @@ def get_tier_table_xml_ui() -> str:
     """Возвращает экранный XML UI интерфейс для кнопок управления тир-листом в Tabletop Simulator."""
     return '''<Panel id="TierControlPanel" rectAlignment="LowerCenter" width="1360" height="65" offsetXY="0 15">
     <Image color="#121622F2" />
-    <HorizontalLayout spacing="8" padding="10 10 10 10" childForceExpandWidth="false">
-        <Button color="#FF3C64" onClick="btnTier_S" minWidth="80" preferredWidth="80" flexibleWidth="0" fontSize="22" fontStyle="Bold" textColor="#FFFFFF">S</Button>
-        <Button color="#FF6932" onClick="btnTier_Ap" minWidth="80" preferredWidth="80" flexibleWidth="0" fontSize="20" fontStyle="Bold" textColor="#FFFFFF">A+</Button>
-        <Button color="#FFA028" onClick="btnTier_A" minWidth="80" preferredWidth="80" flexibleWidth="0" fontSize="22" fontStyle="Bold" textColor="#FFFFFF">A</Button>
-        <Button color="#F5D232" onClick="btnTier_Bp" minWidth="80" preferredWidth="80" flexibleWidth="0" fontSize="20" fontStyle="Bold" textColor="#1E1E1E">B+</Button>
-        <Button color="#A0D23C" onClick="btnTier_B" minWidth="80" preferredWidth="80" flexibleWidth="0" fontSize="22" fontStyle="Bold" textColor="#1E1E1E">B</Button>
-        <Button color="#14C8C8" onClick="btnTier_Cp" minWidth="80" preferredWidth="80" flexibleWidth="0" fontSize="20" fontStyle="Bold" textColor="#FFFFFF">C+</Button>
-        <Button color="#5A6ED2" onClick="btnTier_C" minWidth="80" preferredWidth="80" flexibleWidth="0" fontSize="22" fontStyle="Bold" textColor="#FFFFFF">C</Button>
-        <Panel minWidth="12" preferredWidth="12" flexibleWidth="0" />
-        <Button color="#C0392B" onClick="btnSFW" minWidth="120" preferredWidth="120" flexibleWidth="0" fontSize="16" fontStyle="Bold" textColor="#FFFFFF">✕ SFW</Button>
-        <Button color="#8E44AD" onClick="btnAI" minWidth="110" preferredWidth="110" flexibleWidth="0" fontSize="16" fontStyle="Bold" textColor="#FFFFFF">✦ AI</Button>
-        <Panel minWidth="8" preferredWidth="8" flexibleWidth="0" />
-        <Button color="#34495E" onClick="btnZoomIn" minWidth="50" preferredWidth="50" flexibleWidth="0" fontSize="22" fontStyle="Bold" textColor="#FFFFFF">+</Button>
-        <Button color="#2C3E50" onClick="btnZoomReset" minWidth="55" preferredWidth="55" flexibleWidth="0" fontSize="15" fontStyle="Bold" textColor="#FFFFFF">1:1</Button>
-        <Button color="#34495E" onClick="btnZoomOut" minWidth="50" preferredWidth="50" flexibleWidth="0" fontSize="22" fontStyle="Bold" textColor="#FFFFFF">-</Button>
-        <Panel minWidth="12" preferredWidth="12" flexibleWidth="0" />
-        <Button color="#D4AC0D" onClick="btnDraw" minWidth="220" preferredWidth="220" flexibleWidth="0" fontSize="17" fontStyle="Bold" textColor="#1A1A1A">ВЗЯТЬ КАРТУ</Button>
+    <HorizontalLayout spacing="8" padding="10 10 10 10" childForceExpandWidth="false" childForceExpandHeight="false" childAlignment="MiddleCenter">
+        <Button color="#FF3C64" onClick="btnTier_S" width="80" height="44" fontSize="22" fontStyle="Bold" textColor="#FFFFFF">S</Button>
+        <Button color="#FF6932" onClick="btnTier_Ap" width="80" height="44" fontSize="20" fontStyle="Bold" textColor="#FFFFFF">A+</Button>
+        <Button color="#FFA028" onClick="btnTier_A" width="80" height="44" fontSize="22" fontStyle="Bold" textColor="#FFFFFF">A</Button>
+        <Button color="#F5D232" onClick="btnTier_Bp" width="80" height="44" fontSize="20" fontStyle="Bold" textColor="#1E1E1E">B+</Button>
+        <Button color="#A0D23C" onClick="btnTier_B" width="80" height="44" fontSize="22" fontStyle="Bold" textColor="#1E1E1E">B</Button>
+        <Button color="#14C8C8" onClick="btnTier_Cp" width="80" height="44" fontSize="20" fontStyle="Bold" textColor="#FFFFFF">C+</Button>
+        <Button color="#5A6ED2" onClick="btnTier_C" width="80" height="44" fontSize="22" fontStyle="Bold" textColor="#FFFFFF">C</Button>
+        <Panel width="12" height="44" />
+        <Button color="#C0392B" onClick="btnSFW" width="120" height="44" fontSize="16" fontStyle="Bold" textColor="#FFFFFF">✕ SFW</Button>
+        <Button color="#8E44AD" onClick="btnAI" width="110" height="44" fontSize="16" fontStyle="Bold" textColor="#FFFFFF">✦ AI</Button>
+        <Panel width="8" height="44" />
+        <Button color="#34495E" onClick="btnZoomIn" width="50" height="44" fontSize="22" fontStyle="Bold" textColor="#FFFFFF">+</Button>
+        <Button color="#2C3E50" onClick="btnZoomReset" width="55" height="44" fontSize="15" fontStyle="Bold" textColor="#FFFFFF">1:1</Button>
+        <Button color="#34495E" onClick="btnZoomOut" width="50" height="44" fontSize="22" fontStyle="Bold" textColor="#FFFFFF">-</Button>
+        <Panel width="12" height="44" />
+        <Button color="#D4AC0D" onClick="btnDraw" width="220" height="44" fontSize="17" fontStyle="Bold" textColor="#1A1A1A">ВЗЯТЬ КАРТУ</Button>
     </HorizontalLayout>
 </Panel>'''
 
@@ -410,13 +410,13 @@ local DECK_POS = {35.0, 2.0, 13.5}
 local CARD_SCALE = {0.58, 1.0, 0.58}
 
 local TIERS = {
-    ["S"]  = { z =  19.5, color = {1.0,  0.24, 0.39} },
-    ["A+"] = { z =  13.0, color = {1.0,  0.41, 0.20} },
-    ["A"]  = { z =   6.5, color = {1.0,  0.63, 0.16} },
-    ["B+"] = { z =   0.0, color = {0.96, 0.82, 0.20} },
-    ["B"]  = { z =  -6.5, color = {0.63, 0.82, 0.24} },
-    ["C+"] = { z = -13.0, color = {0.08, 0.78, 0.78} },
-    ["C"]  = { z = -19.5, color = {0.35, 0.43, 0.82} }
+    ["S"]  = { z =  19.50, color = {1.0,  0.24, 0.39} },
+    ["A+"] = { z =  12.82, color = {1.0,  0.41, 0.20} },
+    ["A"]  = { z =   6.14, color = {1.0,  0.63, 0.16} },
+    ["B+"] = { z =  -0.54, color = {0.96, 0.82, 0.20} },
+    ["B"]  = { z =  -7.22, color = {0.63, 0.82, 0.24} },
+    ["C+"] = { z = -13.90, color = {0.08, 0.78, 0.78} },
+    ["C"]  = { z = -20.58, color = {0.35, 0.43, 0.82} }
 }
 
 local tier_cards = {
