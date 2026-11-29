@@ -407,6 +407,7 @@ local AI_ZONE_GUID   = "trgai0"
 local DRAW_POS = {16.5, 1.8, 0.0}
 local AI_POS   = {16.5, 2.0, -7.5}
 local DECK_POS = {16.5, 2.0, 7.5}
+local CARD_SCALE = {0.72, 1.0, 0.72}
 
 local TIERS = {
     ["S"]  = { z =  13.2, color = {1.0,  0.24, 0.39} },
@@ -507,9 +508,15 @@ function takeCardToDraw(source)
         source.takeObject({
             position = DRAW_POS,
             rotation = {0, 180, 0},
-            smooth = true
+            smooth = true,
+            callback_function = function(spawned_card)
+                if spawned_card and not spawned_card.isDestroyed() then
+                    spawned_card.setScale(CARD_SCALE)
+                end
+            end
         })
     elseif source.tag == "Card" then
+        source.setScale(CARD_SCALE)
         source.setPositionSmooth(DRAW_POS)
         source.setRotationSmooth({0, 180, 0})
     end
@@ -573,7 +580,7 @@ function btnAI(arg1, arg2)
         broadcastToColor("Нет карты в зоне показа для перемещения в AI!", pcolor, {1, 0.6, 0.2})
         return
     end
-    card.setScale({1.0, 1.0, 1.0})
+    card.setScale(CARD_SCALE)
     card.setPositionSmooth(AI_POS)
     card.setRotationSmooth({0, 180, 180})
     broadcastToAll("Карта отправлена в колоду AI.", {0.75, 0.5, 0.95})
@@ -583,8 +590,8 @@ function btnZoomIn(arg1, arg2)
     local card = getCurrentCard()
     if not card then return end
     local s = card.getScale()
-    local nx = math.min(3.0, s.x * 1.25)
-    local nz = math.min(3.0, s.z * 1.25)
+    local nx = math.min(2.0, s.x * 1.25)
+    local nz = math.min(2.0, s.z * 1.25)
     card.setScale({nx, s.y, nz})
 end
 
@@ -592,15 +599,15 @@ function btnZoomOut(arg1, arg2)
     local card = getCurrentCard()
     if not card then return end
     local s = card.getScale()
-    local nx = math.max(0.5, s.x / 1.25)
-    local nz = math.max(0.5, s.z / 1.25)
+    local nx = math.max(0.4, s.x / 1.25)
+    local nz = math.max(0.4, s.z / 1.25)
     card.setScale({nx, s.y, nz})
 end
 
 function btnZoomReset(arg1, arg2)
     local card = getCurrentCard()
     if not card then return end
-    card.setScale({1.0, 1.0, 1.0})
+    card.setScale(CARD_SCALE)
 end
 
 function placeCardInTier(tier, pcolor)
@@ -613,7 +620,7 @@ function placeCardInTier(tier, pcolor)
     local t_info = TIERS[tier]
     if not t_info then return end
 
-    local MAX_COLS = 11
+    local MAX_COLS = 13
     local MAX_ROWS = 2
     local MAX_CAPACITY = MAX_COLS * MAX_ROWS
 
@@ -641,10 +648,10 @@ function placeCardInTier(tier, pcolor)
     local col = count % MAX_COLS
     local row = math.floor(count / MAX_COLS)
 
-    local target_x = -17.0 + col * 2.6
-    local target_z = t_info.z + (row == 0 and 0.5 or -0.5)
+    local target_x = -17.0 + col * 2.1
+    local target_z = t_info.z + (row == 0 and 0.4 or -0.4)
 
-    card.setScale({1.0, 1.0, 1.0})
+    card.setScale(CARD_SCALE)
     card.setPositionSmooth({target_x, 1.2 + (row * 0.05), target_z})
     card.setRotationSmooth({0, 180, 0})
 
@@ -720,15 +727,15 @@ def create_tier_table_image(output_path: str):
         ("C", (90, 110, 210), (255, 255, 255))
     ]
 
-    margin_top = 45
-    margin_left = 50
-    deck_area_w = 420
+    margin_top = 75
+    margin_left = 75
+    deck_area_w = 400
     lanes_w = W - margin_left - deck_area_w - 90
-    row_gap = 12
+    row_gap = 10
     n_rows = len(tiers)
     total_avail_h = H - (margin_top * 2) - ((n_rows - 1) * row_gap)
     row_h = total_avail_h // n_rows
-    badge_w = 160
+    badge_w = 150
 
     for i, (label, bg_col, text_col) in enumerate(tiers):
         y1 = margin_top + i * (row_h + row_gap)
@@ -744,10 +751,10 @@ def create_tier_table_image(output_path: str):
         draw.rounded_rectangle([lane_x1, y1, lane_x2, y2], radius=10, fill=(28, 33, 44), outline=(48, 56, 75), width=2)
 
         # Сетки слотов для карт внутри ряда
-        slot_w = int(row_h * 0.72)
-        slot_h = row_h - 18
-        slot_margin_y = y1 + 9
-        for s_idx in range(12):
+        slot_w = int(row_h * 0.70)
+        slot_h = row_h - 16
+        slot_margin_y = y1 + 8
+        for s_idx in range(13):
             sx1 = lane_x1 + 14 + s_idx * (slot_w + 14)
             sx2 = sx1 + slot_w
             if sx2 > lane_x2 - 10:
@@ -2067,7 +2074,7 @@ class DeckGenerator:
                     "Transform": {
                         "posX": 16.5, "posY": 1.5, "posZ": 7.5,
                         "rotX": 0.0, "rotY": 180.0, "rotZ": 180.0,
-                        "scaleX": 1.0, "scaleY": 1.0, "scaleZ": 1.0
+                        "scaleX": 0.72, "scaleY": 1.0, "scaleZ": 0.72
                     },
                     "Nickname": f"Card {card_counter}",
                     "CardID": card_id,
@@ -2086,9 +2093,9 @@ class DeckGenerator:
                 "rotX": 0.0,
                 "rotY": 180.0,
                 "rotZ": 180.0,
-                "scaleX": 1.0,
+                "scaleX": 0.72,
                 "scaleY": 1.0,
-                "scaleZ": 1.0
+                "scaleZ": 0.72
             },
             "Nickname": deck_title,
             "Description": f"Колода из {card_counter} карт ({len(sheets)} листов).",
@@ -2116,6 +2123,14 @@ class DeckGenerator:
                 "TableURL": table_url or "",
                 "Sky": "Sky_Custom" if sky_url else "Sky_Cathedral",
                 "SkyURL": sky_url or "",
+                "CameraStates": {
+                    "1": {
+                        "Position": {"x": 0.0, "y": 1.0, "z": 0.0},
+                        "Rotation": {"x": 62.0, "y": 0.0, "z": 0.0},
+                        "Distance": 46.0,
+                        "Zoomed": False
+                    }
+                },
                 "Note": f"Колода: {deck_title} ({card_counter} карт). Сгенерировано в Tabletop Simulator Deck Builder.",
                 "Rules": "Разложите карточки по тирам: S, A+, A, B+, B, C+, C!",
                 "TabStates": {},

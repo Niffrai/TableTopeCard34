@@ -673,17 +673,38 @@ def ensure_game_hand_triggers(data: dict) -> bool:
         }
         changed = True
 
-    # 5. Проверяем позицию колоды: если она по центру (posZ: 0), сдвигаем в MAIN DECK (posZ: 7.5)
+    # 5. Проверяем позицию и масштаб колоды: сдвигаем в MAIN DECK (posZ: 7.5) и масштаб 0.72
     for obj in objs:
-        if isinstance(obj, dict) and obj.get("Name") == "DeckCustom":
+        if isinstance(obj, dict) and obj.get("Name") in ("DeckCustom", "Card"):
             tr = obj.get("Transform", {})
-            if abs(tr.get("posX", 0) - 16.5) < 1.0 and abs(tr.get("posZ", 0)) < 2.0:
-                tr["posZ"] = 7.5
+            if tr.get("scaleX", 1.0) > 0.8:
+                tr["scaleX"] = 0.72
+                tr["scaleZ"] = 0.72
                 changed = True
+            if obj.get("Name") == "DeckCustom":
+                if abs(tr.get("posX", 0) - 16.5) < 1.0 and abs(tr.get("posZ", 0)) < 2.0:
+                    tr["posZ"] = 7.5
+                    changed = True
                 for cobj in obj.get("ContainedObjects", []):
                     ctr = cobj.get("Transform", {})
+                    if ctr.get("scaleX", 1.0) > 0.8:
+                        ctr["scaleX"] = 0.72
+                        ctr["scaleZ"] = 0.72
+                        changed = True
                     if abs(ctr.get("posX", 0) - 16.5) < 1.0 and abs(ctr.get("posZ", 0)) < 2.0:
                         ctr["posZ"] = 7.5
+
+    # 6. Удобная обзорная камера (CameraStates)
+    if "CameraStates" not in data or not data["CameraStates"]:
+        data["CameraStates"] = {
+            "1": {
+                "Position": {"x": 0.0, "y": 1.0, "z": 0.0},
+                "Rotation": {"x": 62.0, "y": 0.0, "z": 0.0},
+                "Distance": 46.0,
+                "Zoomed": False
+            }
+        }
+        changed = True
 
     return changed
 
