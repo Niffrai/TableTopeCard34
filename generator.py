@@ -319,14 +319,14 @@ def create_default_hand_triggers() -> list[dict]:
 
 def create_default_scripting_triggers() -> list[dict]:
     """Создает 3 скрытые триггерные зоны (ScriptingTrigger) для автоматики колод:
-    - trgdek: Зона основной колоды (posZ: 7.5)
+    - trgdek: Зона основной колоды (posZ: 10.5)
     - trgdrw: Зона вытягивания/показа карты (posZ: 0.0)
-    - trgai0: Зона AI колоды (posZ: -7.5)
+    - trgai0: Зона AI колоды (posZ: -10.5)
     """
     zones = [
-        ("DeckZone", "trgdek", 16.5,  7.5, 4.5, 3.0, 5.5),
-        ("DrawZone", "trgdrw", 16.5,  0.0, 4.5, 3.0, 5.5),
-        ("AiZone",   "trgai0", 16.5, -7.5, 4.5, 3.0, 5.5),
+        ("DeckZone", "trgdek", 16.5,  10.5, 7.0, 4.0, 8.0),
+        ("DrawZone", "trgdrw", 16.5,   0.0, 7.0, 4.0, 8.0),
+        ("AiZone",   "trgai0", 16.5, -10.5, 7.0, 4.0, 8.0),
     ]
     triggers = []
     for name, guid, px, pz, sx, sy, sz in zones:
@@ -405,8 +405,8 @@ local DRAW_ZONE_GUID = "trgdrw"
 local AI_ZONE_GUID   = "trgai0"
 
 local DRAW_POS = {16.5, 1.8, 0.0}
-local AI_POS   = {16.5, 2.0, -7.5}
-local DECK_POS = {16.5, 2.0, 7.5}
+local AI_POS   = {16.5, 2.0, -10.5}
+local DECK_POS = {16.5, 2.0, 10.5}
 local CARD_SCALE = {0.58, 1.0, 0.58}
 
 local TIERS = {
@@ -473,52 +473,123 @@ local function resolvePlayerColor(arg1, arg2)
     return "White"
 end
 
-function getCardOrDeckFromZone(zone)
-    if not zone then return nil end
-    local objs = zone.getObjects()
-    for _, obj in ipairs(objs) do
-        if obj and (obj.tag == "Deck" or obj.tag == "Card") then
-            return obj
+local function isCardOrDeck(obj)
+    if not obj or obj.isDestroyed() then return false end
+    local tag = obj.tag
+    return tag == "Card" or tag == "Deck"
+end
+
+function getDeckSource()
+    -- 1. Проверяем зону триггера
+    if not deck_zone then deck_zone = getObjectFromGUID(DECK_ZONE_GUID) end
+    if deck_zone then
+        local objs = deck_zone.getObjects()
+        for _, o in ipairs(objs) do
+            if isCardOrDeck(o) then return o end
         end
     end
-    return nil
+
+    -- 2. Надежный поиск по координатам на столе (верхний слот справа: X >= 11.0, Z > 5.0)
+    local all = getAllObjects()
+    local best = nil
+    for _, o in ipairs(all) do
+        if isCardOrDeck(o) then
+            local p = o.getPosition()
+            if p.x >= 11.0 and p.z > 5.0 and p.y < 8.0 then
+                if o.tag == "Deck" then return o end
+                best = o
+            end
+        end
+    end
+    return best
 end
 
 function getCurrentCard()
-    if not draw_zone then
-        draw_zone = getObjectFromGUID(DRAW_ZONE_GUID)
-    end
-    if not draw_zone then return nil end
-    local objs = draw_zone.getObjects()
-    for _, obj in ipairs(objs) do
-        if obj and obj.tag == "Card" then
-            return obj
+    -- 1. Проверяем зону триггера
+    if not draw_zone then draw_zone = getObjectFromGUID(DRAW_ZONE_GUID) end
+    if draw_zone then
+        local objs = draw_zone.getObjects()
+        for _, o in ipairs(objs) do
+            if o and not o.isDestroyed() and o.tag == "Card" then return o end
+        end
+        for _, o in ipairs(objs) do
+            if o and not o.isDestroyed() and o.tag == "Deck" then return o end
         end
     end
-    for _, obj in ipairs(objs) do
-        if obj and obj.tag == "Deck" then
-            return obj
+
+    -- 2. Надежный поиск по координатам (центральный слот справа: X >= 11.0, -5.0 <= Z <= 5.0)
+    local all = getAllObjects()
+    for _, o in ipairs(all) do
+        if o and not o.isDestroyed() and o.tag == "Card" then
+            local p = o.getPosition()
+            if p.x >= 11.0 and p.z >= -5.0 and p.z <= 5.0 and p.y < 8.0 then
+                return o
+            end
+        end
+    end
+    for _, o in ipairs(all) do
+        if o and not o.isDestroyed() and o.tag == "Deck" then
+            local p = o.getPosition()
+            if p.x >= 11.0 and p.z >= -5.0 and p.z <= 5.0 and p.y < 8.0 then
+                return o
+            end
         end
     end
     return nil
 end
 
+function getAiSource()
+    -- 1. Проверяем зону триггера
+    if not ai_zone then ai_zone = getObjectFromGUID(AI_ZONE_GUID) end
+    if ai_zone then
+        local objs = ai_zone.getObjects()
+        for _, o in ipairs(objs) do
+            if isCardOrDeck(o) then return o end
+        end
+    end
+
+    -- 2. Надежный поиск по координатам (нижний слот справа: X >= 11.0, Z < -5.0)
+    local all = getAllObjects()
+    local best = nil
+    for _, o in ipairs(all) do
+        if isCardOrDeck(o) then
+            local p = o.getPosition()
+            if p.x >= 11.0 and p.z < -5.0 and p.y < 8.0 then
+                if o.tag == "Deck" then return o end
+                best = o
+            end
+        end
+    end
+    return best
+end
+
 function takeCardToDraw(source)
+    if not source or source.isDestroyed() then return end
+
     if source.tag == "Deck" then
         source.takeObject({
             position = DRAW_POS,
-            rotation = {0, 180, 0},
+            flip = true,
             smooth = true,
             callback_function = function(spawned_card)
                 if spawned_card and not spawned_card.isDestroyed() then
                     spawned_card.setScale(CARD_SCALE)
+                    if spawned_card.is_face_down then
+                        spawned_card.flip()
+                    else
+                        spawned_card.setRotationSmooth({0, 180, 0})
+                    end
                 end
             end
         })
     elseif source.tag == "Card" then
         source.setScale(CARD_SCALE)
         source.setPositionSmooth(DRAW_POS)
-        source.setRotationSmooth({0, 180, 0})
+        if source.is_face_down then
+            source.flip()
+        else
+            source.setRotationSmooth({0, 180, 0})
+        end
     end
 end
 
@@ -530,13 +601,10 @@ function btnDraw(arg1, arg2)
         return
     end
 
-    if not deck_zone then deck_zone = getObjectFromGUID(DECK_ZONE_GUID) end
-    if not ai_zone   then ai_zone   = getObjectFromGUID(AI_ZONE_GUID) end
-
-    local source = getCardOrDeckFromZone(deck_zone)
+    local source = getDeckSource()
 
     if not source then
-        local ai_source = getCardOrDeckFromZone(ai_zone)
+        local ai_source = getAiSource()
         if ai_source then
             broadcastToAll("Основная колода закончилась! Берём карты из колоды AI.", {0.4, 0.8, 1})
             if ai_source.tag == "Deck" then
@@ -549,8 +617,7 @@ function btnDraw(arg1, arg2)
                     end
                 end, 0.6)
             else
-                ai_source.setPositionSmooth(DRAW_POS)
-                ai_source.setRotationSmooth({0, 180, 0})
+                takeCardToDraw(ai_source)
             end
             return
         else
@@ -712,8 +779,8 @@ def create_tier_table_image(output_path: str):
 
     try:
         font_tier = ImageFont.truetype(r"C:\Windows\Fonts\arialbd.ttf", 68)
-        font_sub = ImageFont.truetype(r"C:\Windows\Fonts\arialbd.ttf", 22)
-        font_title = ImageFont.truetype(r"C:\Windows\Fonts\arialbd.ttf", 34)
+        font_sub = ImageFont.truetype(r"C:\Windows\Fonts\arial.ttf", 15)
+        font_title = ImageFont.truetype(r"C:\Windows\Fonts\arialbd.ttf", 26)
     except Exception:
         font_tier = font_sub = font_title = ImageFont.load_default()
 
@@ -774,23 +841,23 @@ def create_tier_table_image(output_path: str):
     half_w = slot_w // 2
     half_h = slot_h // 2
 
-    # 1. Верхний слот: ОСНОВНАЯ КОЛОДА (posZ: 7.5, Y: 250)
-    s1_y = 250
+    # 1. Верхний слот: ОСНОВНАЯ КОЛОДА (posZ: 10.5, Y: 290)
+    s1_y = 290
     draw.rounded_rectangle([center_x - half_w, s1_y - half_h, center_x + half_w, s1_y + half_h], radius=10, fill=(34, 40, 56), outline=(220, 180, 70), width=2)
-    draw.text((center_x, s1_y - 20), "MAIN DECK", fill=(240, 210, 120), font=font_title, anchor="mm")
-    draw.text((center_x, s1_y + 20), "ОСНОВНАЯ КОЛОДА", fill=(170, 160, 130), font=font_sub, anchor="mm")
+    draw.text((center_x, s1_y - 18), "MAIN DECK", fill=(240, 210, 120), font=font_title, anchor="mm")
+    draw.text((center_x, s1_y + 18), "ОСНОВНАЯ КОЛОДА", fill=(170, 160, 130), font=font_sub, anchor="mm")
 
-    # 2. Центральный слот: DRAW HERE / ТЕКУЩАЯ КАРТА (posZ: 0.0, Y: 720)
-    s2_y = 720
+    # 2. Центральный слот: DRAW HERE / ТЕКУЩАЯ КАРТА (posZ: 0.0, Y: 768)
+    s2_y = 768
     draw.rounded_rectangle([center_x - half_w, s2_y - half_h, center_x + half_w, s2_y + half_h], radius=10, fill=(38, 44, 62), outline=(240, 200, 80), width=2)
-    draw.text((center_x, s2_y - 20), "DRAW HERE", fill=(240, 210, 100), font=font_title, anchor="mm")
-    draw.text((center_x, s2_y + 20), "ТЕКУЩАЯ КАРТА", fill=(180, 170, 140), font=font_sub, anchor="mm")
+    draw.text((center_x, s2_y - 18), "DRAW HERE", fill=(240, 210, 100), font=font_title, anchor="mm")
+    draw.text((center_x, s2_y + 18), "ТЕКУЩАЯ КАРТА", fill=(180, 170, 140), font=font_sub, anchor="mm")
 
-    # 3. Нижний слот: AI DECK / КОЛОДА AI (posZ: -7.5, Y: 1190)
-    s3_y = 1190
+    # 3. Нижний слот: AI DECK / КОЛОДА AI (posZ: -10.5, Y: 1246)
+    s3_y = 1246
     draw.rounded_rectangle([center_x - half_w, s3_y - half_h, center_x + half_w, s3_y + half_h], radius=10, fill=(36, 32, 54), outline=(170, 110, 220), width=2)
-    draw.text((center_x, s3_y - 20), "AI DECK", fill=(210, 150, 255), font=font_title, anchor="mm")
-    draw.text((center_x, s3_y + 20), "КОЛОДА AI", fill=(160, 130, 190), font=font_sub, anchor="mm")
+    draw.text((center_x, s3_y - 18), "AI DECK", fill=(210, 150, 255), font=font_title, anchor="mm")
+    draw.text((center_x, s3_y + 18), "КОЛОДА AI", fill=(160, 130, 190), font=font_sub, anchor="mm")
 
     img.save(output_path, "PNG")
 
@@ -2072,7 +2139,7 @@ class DeckGenerator:
                 contained_objects.append({
                     "Name": "Card",
                     "Transform": {
-                        "posX": 16.5, "posY": 1.5, "posZ": 7.5,
+                        "posX": 16.5, "posY": 1.5, "posZ": 10.5,
                         "rotX": 0.0, "rotY": 180.0, "rotZ": 180.0,
                         "scaleX": 0.58, "scaleY": 1.0, "scaleZ": 0.58
                     },
@@ -2083,13 +2150,13 @@ class DeckGenerator:
                     }
                 })
 
-        # Колода появляется прямо в верхней зоне "MAIN DECK" на тир-столе (posX: 16.5, posZ: 7.5)
+        # Колода появляется прямо в верхней зоне "MAIN DECK" на тир-столе (posX: 16.5, posZ: 10.5)
         deck_object = {
             "Name": "DeckCustom",
             "Transform": {
                 "posX": 16.5,
                 "posY": 1.5,
-                "posZ": 7.5,
+                "posZ": 10.5,
                 "rotX": 0.0,
                 "rotY": 180.0,
                 "rotZ": 180.0,

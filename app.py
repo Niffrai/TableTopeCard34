@@ -636,10 +636,13 @@ def ensure_game_hand_triggers(data: dict) -> bool:
         changed = True
 
     # 2. Проверяем триггеры колод (ScriptingTrigger)
-    existing_script_guids = {o.get("GUID") for o in objs if isinstance(o, dict) and o.get("Name") == "ScriptingTrigger"}
-    required_script_guids = {"trgdek", "trgdrw", "trgai0"}
-    if not required_script_guids.issubset(existing_script_guids):
-        objs[:] = [o for o in objs if not (isinstance(o, dict) and o.get("Name") == "ScriptingTrigger" and o.get("GUID") in required_script_guids)]
+    script_triggers = [o for o in objs if isinstance(o, dict) and o.get("Name") == "ScriptingTrigger" and o.get("GUID") in {"trgdek", "trgdrw", "trgai0"}]
+    needs_trigger_refresh = (len(script_triggers) < 3) or any(
+        t.get("GUID") == "trgdek" and abs(t.get("Transform", {}).get("posZ", 0) - 10.5) > 0.5
+        for t in script_triggers
+    )
+    if needs_trigger_refresh:
+        objs[:] = [o for o in objs if not (isinstance(o, dict) and o.get("Name") == "ScriptingTrigger" and o.get("GUID") in {"trgdek", "trgdrw", "trgai0"})]
         objs.extend(create_default_scripting_triggers())
         changed = True
 
@@ -673,7 +676,7 @@ def ensure_game_hand_triggers(data: dict) -> bool:
         }
         changed = True
 
-    # 5. Проверяем позицию и масштаб колоды: сдвигаем в MAIN DECK (posZ: 7.5) и масштаб 0.58
+    # 5. Проверяем позицию и масштаб колоды: сдвигаем в MAIN DECK (posZ: 10.5) и масштаб 0.58
     for obj in objs:
         if isinstance(obj, dict) and obj.get("Name") in ("DeckCustom", "Card"):
             tr = obj.get("Transform", {})
@@ -682,8 +685,8 @@ def ensure_game_hand_triggers(data: dict) -> bool:
                 tr["scaleZ"] = 0.58
                 changed = True
             if obj.get("Name") == "DeckCustom":
-                if abs(tr.get("posX", 0) - 16.5) < 1.0 and abs(tr.get("posZ", 0)) < 2.0:
-                    tr["posZ"] = 7.5
+                if abs(tr.get("posX", 0) - 16.5) < 2.0 and abs(tr.get("posZ", 0) - 10.5) > 0.5:
+                    tr["posZ"] = 10.5
                     changed = True
                 for cobj in obj.get("ContainedObjects", []):
                     ctr = cobj.get("Transform", {})
@@ -691,8 +694,8 @@ def ensure_game_hand_triggers(data: dict) -> bool:
                         ctr["scaleX"] = 0.58
                         ctr["scaleZ"] = 0.58
                         changed = True
-                    if abs(ctr.get("posX", 0) - 16.5) < 1.0 and abs(ctr.get("posZ", 0)) < 2.0:
-                        ctr["posZ"] = 7.5
+                    if abs(ctr.get("posX", 0) - 16.5) < 2.0 and abs(ctr.get("posZ", 0) - 10.5) > 0.5:
+                        ctr["posZ"] = 10.5
                         changed = True
 
     # 6. Удаляем CameraStates, если он был сохранён некорректным объектом в TTS
@@ -2036,6 +2039,15 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
                     sky_url=sky_uri,
                     is_saved_game=True
                 )
+
+                try:
+                    with open(save_json_file, "r", encoding="utf-8") as jf:
+                        s_data = json.load(jf)
+                    if ensure_game_hand_triggers(s_data):
+                        with open(save_json_file, "w", encoding="utf-8") as jf:
+                            json.dump(s_data, jf, ensure_ascii=False, indent=2)
+                except Exception as e:
+                    print(f"[WARN] Failed to post-process save {save_json_file}: {e}")
 
                 thumb_ok = False
                 if os.path.exists(src_back):
