@@ -26,7 +26,7 @@ from generator import (
     get_deck_stable_id, sync_deck_assets_to_mod_cache, sync_files_to_mod_cache,
     natural_sheet_sort_key, detect_sheet_geometry, create_save_thumbnail,
     create_default_hand_triggers, create_default_scripting_triggers,
-    get_tier_table_lua_script
+    get_tier_table_lua_script, get_tier_table_xml_ui
 )
 
 PORT = 5000
@@ -643,12 +643,16 @@ def ensure_game_hand_triggers(data: dict) -> bool:
         objs.extend(create_default_scripting_triggers())
         changed = True
 
-    # 3. Проверяем LuaScript
+    # 3. Проверяем LuaScript и XmlUI
     current_lua = data.get("LuaScript", "")
-    if "btnTier_" not in current_lua or "DECK_ZONE_GUID" not in current_lua:
+    if "placeCardInTier" not in current_lua or "resolvePlayerColor" not in current_lua:
         data["LuaScript"] = get_tier_table_lua_script()
         data["LuaScriptState"] = ""
-        data["XmlUI"] = ""
+        changed = True
+
+    current_xml = data.get("XmlUI", "")
+    if "TierControlPanel" not in current_xml:
+        data["XmlUI"] = get_tier_table_xml_ui()
         changed = True
 
     # 4. Проверяем освещение (Lighting)

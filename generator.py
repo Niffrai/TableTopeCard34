@@ -370,6 +370,31 @@ def create_default_scripting_triggers() -> list[dict]:
     return triggers
 
 
+def get_tier_table_xml_ui() -> str:
+    """Возвращает экранный XML UI интерфейс для кнопок управления тир-листом в Tabletop Simulator."""
+    return '''<Panel id="TierControlPanel" rectAlignment="LowerCenter" width="1140" height="70" offsetXY="0 15">
+    <Image color="#141824EE" />
+    <HorizontalLayout spacing="8" padding="10 10 10 10" childForceExpandWidth="false">
+        <Button color="#FF3C64" onClick="btnTier_S" width="55" text="S" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#FF6932" onClick="btnTier_Ap" width="55" text="A+" fontSize="20" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#FFA028" onClick="btnTier_A" width="55" text="A" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#F5D232" onClick="btnTier_Bp" width="55" text="B+" fontSize="20" fontStyle="Bold" textColor="#1E1E1E" />
+        <Button color="#A0D23C" onClick="btnTier_B" width="55" text="B" fontSize="22" fontStyle="Bold" textColor="#1E1E1E" />
+        <Button color="#14C8C8" onClick="btnTier_Cp" width="55" text="C+" fontSize="20" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#5A6ED2" onClick="btnTier_C" width="55" text="C" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
+        <Panel width="12" />
+        <Button color="#C0392B" onClick="btnSFW" width="110" text="🗑 SFW" fontSize="18" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#8E44AD" onClick="btnAI" width="100" text="✨ AI" fontSize="18" fontStyle="Bold" textColor="#FFFFFF" />
+        <Panel width="8" />
+        <Button color="#34495E" onClick="btnZoomIn" width="45" text="+" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#2C3E50" onClick="btnZoomReset" width="50" text="1:1" fontSize="16" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#34495E" onClick="btnZoomOut" width="45" text="-" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
+        <Panel width="12" />
+        <Button color="#D4AC0D" onClick="btnDraw" width="170" text="🎴 ВЗЯТЬ КАРТУ" fontSize="17" fontStyle="Bold" textColor="#1A1A1A" />
+    </HorizontalLayout>
+</Panel>'''
+
+
 def get_tier_table_lua_script() -> str:
     """Возвращает полный текст встроенного скрипта автоматизации стола для Tabletop Simulator."""
     return '''-- Tabletop Simulator Tier List Automation Script
@@ -384,16 +409,14 @@ local AI_POS   = {16.5, 2.0, -7.5}
 local DECK_POS = {16.5, 2.0, 7.5}
 
 local TIERS = {
-    ["S"]  = { z =  13.2, color = {1.0,  0.24, 0.39}, text_color = {1, 1, 1} },
-    ["A+"] = { z =   8.8, color = {1.0,  0.41, 0.20}, text_color = {1, 1, 1} },
-    ["A"]  = { z =   4.4, color = {1.0,  0.63, 0.16}, text_color = {1, 1, 1} },
-    ["B+"] = { z =   0.0, color = {0.96, 0.82, 0.20}, text_color = {0, 0, 0} },
-    ["B"]  = { z =  -4.4, color = {0.63, 0.82, 0.24}, text_color = {0, 0, 0} },
-    ["C+"] = { z =  -8.8, color = {0.08, 0.78, 0.78}, text_color = {1, 1, 1} },
-    ["C"]  = { z = -13.2, color = {0.35, 0.43, 0.82}, text_color = {1, 1, 1} }
+    ["S"]  = { z =  13.2, color = {1.0,  0.24, 0.39} },
+    ["A+"] = { z =   8.8, color = {1.0,  0.41, 0.20} },
+    ["A"]  = { z =   4.4, color = {1.0,  0.63, 0.16} },
+    ["B+"] = { z =   0.0, color = {0.96, 0.82, 0.20} },
+    ["B"]  = { z =  -4.4, color = {0.63, 0.82, 0.24} },
+    ["C+"] = { z =  -8.8, color = {0.08, 0.78, 0.78} },
+    ["C"]  = { z = -13.2, color = {0.35, 0.43, 0.82} }
 }
-
-local TIER_ORDER = {"S", "A+", "A", "B+", "B", "C+", "C"}
 
 local tier_cards = {
     ["S"]  = {},
@@ -426,8 +449,6 @@ function onLoad(saved_data)
     deck_zone = getObjectFromGUID(DECK_ZONE_GUID)
     draw_zone = getObjectFromGUID(DRAW_ZONE_GUID)
     ai_zone   = getObjectFromGUID(AI_ZONE_GUID)
-
-    createTableButtons()
 end
 
 function onSave()
@@ -438,130 +459,17 @@ function onSave()
     return JSON.encode({ tier_counts = counts })
 end
 
-function createTableButtons()
-    -- 1. Кнопки тиров (S, A+, A, B+, B, C+, C) вдоль нижней границы
-    local x_start = -17.0
-    local x_step = 2.6
-    for idx, tier in ipairs(TIER_ORDER) do
-        local info = TIERS[tier]
-        local bx = x_start + (idx - 1) * x_step
-        self.createButton({
-            click_function = "btnTier_" .. string.gsub(tier, "%+", "p"),
-            function_owner = self,
-            label = tier,
-            position = {bx, 1.05, -16.2},
-            rotation = {0, 0, 0},
-            width = 230,
-            height = 140,
-            font_size = 90,
-            color = info.color,
-            font_color = info.text_color,
-            tooltip = "Положить карту в тир " .. tier
-        })
+local function resolvePlayerColor(arg1, arg2)
+    if type(arg1) == "userdata" and arg1.color then
+        return arg1.color
     end
-
-    -- 2. Кнопка SFW (Удалить)
-    self.createButton({
-        click_function = "btnSFW",
-        function_owner = self,
-        label = "🗑 SFW",
-        position = {2.2, 1.05, -16.2},
-        rotation = {0, 0, 0},
-        width = 280,
-        height = 140,
-        font_size = 75,
-        color = {0.75, 0.2, 0.2},
-        font_color = {1, 1, 1},
-        tooltip = "Удалить текущую карту (SFW/Мусор)"
-    })
-
-    -- 3. Кнопка AI (В AI-колоду)
-    self.createButton({
-        click_function = "btnAI",
-        function_owner = self,
-        label = "✨ AI",
-        position = {5.8, 1.05, -16.2},
-        rotation = {0, 0, 0},
-        width = 260,
-        height = 140,
-        font_size = 75,
-        color = {0.55, 0.25, 0.75},
-        font_color = {1, 1, 1},
-        tooltip = "Отправить карту в отдельную колоду AI"
-    })
-
-    -- 4. Кнопка DRAW (Взять карту) внизу
-    self.createButton({
-        click_function = "btnDraw",
-        function_owner = self,
-        label = "🎴 ВЗЯТЬ",
-        position = {16.5, 1.05, -16.2},
-        rotation = {0, 0, 0},
-        width = 340,
-        height = 150,
-        font_size = 85,
-        color = {0.85, 0.68, 0.15},
-        font_color = {0.1, 0.1, 0.1},
-        tooltip = "Взять карту из колоды"
-    })
-
-    -- 5. Дополнительная кнопка DRAW прямо рядом со слотом взятия
-    self.createButton({
-        click_function = "btnDraw",
-        function_owner = self,
-        label = "ВЗЯТЬ КАРТУ",
-        position = {16.5, 1.05, 3.8},
-        rotation = {0, 0, 0},
-        width = 380,
-        height = 130,
-        font_size = 65,
-        color = {0.85, 0.68, 0.15},
-        font_color = {0.1, 0.1, 0.1},
-        tooltip = "Взять следующую карту"
-    })
-
-    -- 6. Кнопки масштаба рядом со слотом DRAW HERE (слева от слота на x = 13.5)
-    self.createButton({
-        click_function = "btnZoomIn",
-        function_owner = self,
-        label = "+",
-        position = {13.5, 1.05, 1.2},
-        rotation = {0, 0, 0},
-        width = 120,
-        height = 110,
-        font_size = 90,
-        color = {0.25, 0.3, 0.4},
-        font_color = {1, 1, 1},
-        tooltip = "Увеличить размер карты"
-    })
-
-    self.createButton({
-        click_function = "btnZoomReset",
-        function_owner = self,
-        label = "1:1",
-        position = {13.5, 1.05, 0.0},
-        rotation = {0, 0, 0},
-        width = 120,
-        height = 110,
-        font_size = 55,
-        color = {0.2, 0.25, 0.35},
-        font_color = {0.9, 0.9, 0.9},
-        tooltip = "Сбросить размер карты"
-    })
-
-    self.createButton({
-        click_function = "btnZoomOut",
-        function_owner = self,
-        label = "-",
-        position = {13.5, 1.05, -1.2},
-        rotation = {0, 0, 0},
-        width = 120,
-        height = 110,
-        font_size = 90,
-        color = {0.25, 0.3, 0.4},
-        font_color = {1, 1, 1},
-        tooltip = "Уменьшить размер карты"
-    })
+    if type(arg2) == "string" and arg2 ~= "" then
+        return arg2
+    end
+    if type(arg1) == "string" and arg1 ~= "" then
+        return arg1
+    end
+    return "White"
 end
 
 function getCardOrDeckFromZone(zone)
@@ -594,10 +502,24 @@ function getCurrentCard()
     return nil
 end
 
-function btnDraw(obj, player_color)
+function takeCardToDraw(source)
+    if source.tag == "Deck" then
+        source.takeObject({
+            position = DRAW_POS,
+            rotation = {0, 180, 0},
+            smooth = true
+        })
+    elseif source.tag == "Card" then
+        source.setPositionSmooth(DRAW_POS)
+        source.setRotationSmooth({0, 180, 0})
+    end
+end
+
+function btnDraw(arg1, arg2)
+    local pcolor = resolvePlayerColor(arg1, arg2)
     local cur = getCurrentCard()
     if cur then
-        broadcastToColor("Сначала распределите или сбросьте текущую карту!", player_color, {1, 0.6, 0.2})
+        broadcastToColor("Сначала распределите или сбросьте текущую карту!", pcolor, {1, 0.6, 0.2})
         return
     end
 
@@ -607,7 +529,6 @@ function btnDraw(obj, player_color)
     local source = getCardOrDeckFromZone(deck_zone)
 
     if not source then
-        -- Основная колода закончилась! Проверяем AI колоду
         local ai_source = getCardOrDeckFromZone(ai_zone)
         if ai_source then
             broadcastToAll("Основная колода закончилась! Берём карты из колоды AI.", {0.4, 0.8, 1})
@@ -634,33 +555,22 @@ function btnDraw(obj, player_color)
     takeCardToDraw(source)
 end
 
-function takeCardToDraw(source)
-    if source.tag == "Deck" then
-        source.takeObject({
-            position = DRAW_POS,
-            rotation = {0, 180, 0},
-            smooth = true
-        })
-    elseif source.tag == "Card" then
-        source.setPositionSmooth(DRAW_POS)
-        source.setRotationSmooth({0, 180, 0})
-    end
-end
-
-function btnSFW(obj, player_color)
+function btnSFW(arg1, arg2)
+    local pcolor = resolvePlayerColor(arg1, arg2)
     local card = getCurrentCard()
     if not card then
-        broadcastToColor("Нет карты в зоне показа для сброса!", player_color, {1, 0.6, 0.2})
+        broadcastToColor("Нет карты в зоне показа для сброса!", pcolor, {1, 0.6, 0.2})
         return
     end
     card.destruct()
     broadcastToAll("Карта сброшена (SFW).", {0.8, 0.8, 0.8})
 end
 
-function btnAI(obj, player_color)
+function btnAI(arg1, arg2)
+    local pcolor = resolvePlayerColor(arg1, arg2)
     local card = getCurrentCard()
     if not card then
-        broadcastToColor("Нет карты в зоне показа для перемещения в AI!", player_color, {1, 0.6, 0.2})
+        broadcastToColor("Нет карты в зоне показа для перемещения в AI!", pcolor, {1, 0.6, 0.2})
         return
     end
     card.setScale({1.0, 1.0, 1.0})
@@ -669,7 +579,7 @@ function btnAI(obj, player_color)
     broadcastToAll("Карта отправлена в колоду AI.", {0.75, 0.5, 0.95})
 end
 
-function btnZoomIn(obj, player_color)
+function btnZoomIn(arg1, arg2)
     local card = getCurrentCard()
     if not card then return end
     local s = card.getScale()
@@ -678,7 +588,7 @@ function btnZoomIn(obj, player_color)
     card.setScale({nx, s.y, nz})
 end
 
-function btnZoomOut(obj, player_color)
+function btnZoomOut(arg1, arg2)
     local card = getCurrentCard()
     if not card then return end
     local s = card.getScale()
@@ -687,16 +597,16 @@ function btnZoomOut(obj, player_color)
     card.setScale({nx, s.y, nz})
 end
 
-function btnZoomReset(obj, player_color)
+function btnZoomReset(arg1, arg2)
     local card = getCurrentCard()
     if not card then return end
     card.setScale({1.0, 1.0, 1.0})
 end
 
-function placeCardInTier(tier, player_color)
+function placeCardInTier(tier, pcolor)
     local card = getCurrentCard()
     if not card then
-        broadcastToColor("Сначала возьмите карту кнопкой [ВЗЯТЬ]!", player_color, {1, 0.6, 0.2})
+        broadcastToColor("Сначала возьмите карту кнопкой [ВЗЯТЬ КАРТУ]!", pcolor, {1, 0.6, 0.2})
         return
     end
 
@@ -742,14 +652,14 @@ function placeCardInTier(tier, player_color)
     broadcastToAll("Карта отправлена в тир " .. tier .. ".", t_info.color)
 end
 
-function btnTier_S(obj, col)  placeCardInTier("S", col) end
-function btnTier_Sp(obj, col) placeCardInTier("A+", col) end
-function btnTier_Ap(obj, col) placeCardInTier("A+", col) end
-function btnTier_A(obj, col)  placeCardInTier("A", col) end
-function btnTier_Bp(obj, col) placeCardInTier("B+", col) end
-function btnTier_B(obj, col)  placeCardInTier("B", col) end
-function btnTier_Cp(obj, col) placeCardInTier("C+", col) end
-function btnTier_C(obj, col)  placeCardInTier("C", col) end
+function btnTier_S(a1, a2)  placeCardInTier("S", resolvePlayerColor(a1, a2)) end
+function btnTier_Sp(a1, a2) placeCardInTier("A+", resolvePlayerColor(a1, a2)) end
+function btnTier_Ap(a1, a2) placeCardInTier("A+", resolvePlayerColor(a1, a2)) end
+function btnTier_A(a1, a2)  placeCardInTier("A", resolvePlayerColor(a1, a2)) end
+function btnTier_Bp(a1, a2) placeCardInTier("B+", resolvePlayerColor(a1, a2)) end
+function btnTier_B(a1, a2)  placeCardInTier("B", resolvePlayerColor(a1, a2)) end
+function btnTier_Cp(a1, a2) placeCardInTier("C+", resolvePlayerColor(a1, a2)) end
+function btnTier_C(a1, a2)  placeCardInTier("C", resolvePlayerColor(a1, a2)) end
 '''
 
 
@@ -2211,7 +2121,7 @@ class DeckGenerator:
                 "TabStates": {},
                 "LuaScript": get_tier_table_lua_script(),
                 "LuaScriptState": "",
-                "XmlUI": "",
+                "XmlUI": get_tier_table_xml_ui(),
                 "Grid": {
                     "Type": 0,
                     "Lines": False,
