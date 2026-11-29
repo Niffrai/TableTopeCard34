@@ -372,28 +372,26 @@ def create_default_scripting_triggers() -> list[dict]:
 
 def get_tier_table_xml_ui() -> str:
     """Возвращает экранный XML UI интерфейс для кнопок управления тир-листом в Tabletop Simulator."""
-    return '''<Panel id="TierControlPanel" rectAlignment="LowerCenter" width="1370" height="65" offsetXY="0 15">
+    return '''<Panel id="TierControlPanel" rectAlignment="LowerCenter" width="1280" height="65" offsetXY="0 15">
     <Image color="#121622F2" />
-    <TableLayout columnWidths="85 85 85 85 85 85 85 12 125 115 8 50 55 50 12 230" cellSpacing="6" autoCalculateHeight="false" height="46" rectAlignment="MiddleCenter">
-        <Row preferredHeight="46">
-            <Cell><Button color="#FF3C64" onClick="btnTier_S" fontSize="22" fontStyle="Bold" textColor="#FFFFFF">S</Button></Cell>
-            <Cell><Button color="#FF6932" onClick="btnTier_Ap" fontSize="20" fontStyle="Bold" textColor="#FFFFFF">A+</Button></Cell>
-            <Cell><Button color="#FFA028" onClick="btnTier_A" fontSize="22" fontStyle="Bold" textColor="#FFFFFF">A</Button></Cell>
-            <Cell><Button color="#F5D232" onClick="btnTier_Bp" fontSize="20" fontStyle="Bold" textColor="#1E1E1E">B+</Button></Cell>
-            <Cell><Button color="#A0D23C" onClick="btnTier_B" fontSize="22" fontStyle="Bold" textColor="#1E1E1E">B</Button></Cell>
-            <Cell><Button color="#14C8C8" onClick="btnTier_Cp" fontSize="20" fontStyle="Bold" textColor="#FFFFFF">C+</Button></Cell>
-            <Cell><Button color="#5A6ED2" onClick="btnTier_C" fontSize="22" fontStyle="Bold" textColor="#FFFFFF">C</Button></Cell>
-            <Cell />
-            <Cell><Button color="#C0392B" onClick="btnSFW" fontSize="16" fontStyle="Bold" textColor="#FFFFFF">✕ SFW</Button></Cell>
-            <Cell><Button color="#8E44AD" onClick="btnAI" fontSize="16" fontStyle="Bold" textColor="#FFFFFF">✦ AI</Button></Cell>
-            <Cell />
-            <Cell><Button color="#34495E" onClick="btnZoomIn" fontSize="22" fontStyle="Bold" textColor="#FFFFFF">+</Button></Cell>
-            <Cell><Button color="#2C3E50" onClick="btnZoomReset" fontSize="15" fontStyle="Bold" textColor="#FFFFFF">1:1</Button></Cell>
-            <Cell><Button color="#34495E" onClick="btnZoomOut" fontSize="22" fontStyle="Bold" textColor="#FFFFFF">-</Button></Cell>
-            <Cell />
-            <Cell><Button color="#D4AC0D" onClick="btnDraw" fontSize="17" fontStyle="Bold" textColor="#1A1A1A">ВЗЯТЬ КАРТУ</Button></Cell>
-        </Row>
-    </TableLayout>
+    <HorizontalLayout spacing="8" padding="10 10 10 10" childForceExpandWidth="false">
+        <Button color="#FF3C64" onClick="btnTier_S" width="70" text="S" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#FF6932" onClick="btnTier_Ap" width="70" text="A+" fontSize="20" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#FFA028" onClick="btnTier_A" width="70" text="A" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#F5D232" onClick="btnTier_Bp" width="70" text="B+" fontSize="20" fontStyle="Bold" textColor="#1E1E1E" />
+        <Button color="#A0D23C" onClick="btnTier_B" width="70" text="B" fontSize="22" fontStyle="Bold" textColor="#1E1E1E" />
+        <Button color="#14C8C8" onClick="btnTier_Cp" width="70" text="C+" fontSize="20" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#5A6ED2" onClick="btnTier_C" width="70" text="C" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
+        <Panel width="10" />
+        <Button color="#C0392B" onClick="btnSFW" width="110" text="✕ SFW" fontSize="16" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#8E44AD" onClick="btnAI" width="100" text="✦ AI" fontSize="16" fontStyle="Bold" textColor="#FFFFFF" />
+        <Panel width="8" />
+        <Button color="#34495E" onClick="btnZoomIn" width="45" text="+" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#2C3E50" onClick="btnZoomReset" width="52" text="1:1" fontSize="15" fontStyle="Bold" textColor="#FFFFFF" />
+        <Button color="#34495E" onClick="btnZoomOut" width="45" text="-" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" />
+        <Panel width="10" />
+        <Button color="#D4AC0D" onClick="btnDraw" width="195" text="ВЗЯТЬ КАРТУ" fontSize="17" fontStyle="Bold" textColor="#1A1A1A" />
+    </HorizontalLayout>
 </Panel>'''
 
 
