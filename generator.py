@@ -319,14 +319,14 @@ def create_default_hand_triggers() -> list[dict]:
 
 def create_default_scripting_triggers() -> list[dict]:
     """Создает 3 скрытые триггерные зоны (ScriptingTrigger) для автоматики колод:
-    - trgdek: Зона основной колоды (posZ: 9.0)
-    - trgdrw: Зона вытягивания/показа карты (posZ: 0.0)
-    - trgai0: Зона AI колоды (posZ: -9.0)
+    - trgdek: Зона основной колоды (posX: 35.0, posZ: 13.5)
+    - trgdrw: Зона вытягивания/показа карты (posX: 35.0, posZ: 0.0)
+    - trgai0: Зона AI колоды (posX: 35.0, posZ: -13.5)
     """
     zones = [
-        ("DeckZone", "trgdek", 16.5,   9.0, 7.0, 4.0, 8.0),
-        ("DrawZone", "trgdrw", 16.5,   0.0, 7.0, 4.0, 7.0),
-        ("AiZone",   "trgai0", 16.5,  -9.0, 7.0, 4.0, 8.0),
+        ("DeckZone", "trgdek", 35.0,  13.5, 8.0, 4.0, 8.0),
+        ("DrawZone", "trgdrw", 35.0,   0.0, 8.0, 4.0, 8.0),
+        ("AiZone",   "trgai0", 35.0, -13.5, 8.0, 4.0, 8.0),
     ]
     triggers = []
     for name, guid, px, pz, sx, sy, sz in zones:
@@ -404,19 +404,19 @@ local DECK_ZONE_GUID = "trgdek"
 local DRAW_ZONE_GUID = "trgdrw"
 local AI_ZONE_GUID   = "trgai0"
 
-local DRAW_POS = {16.5, 1.8, 0.0}
-local AI_POS   = {16.5, 2.0, -9.0}
-local DECK_POS = {16.5, 2.0, 9.0}
+local DRAW_POS = {35.0, 1.8, 0.0}
+local AI_POS   = {35.0, 2.0, -13.5}
+local DECK_POS = {35.0, 2.0, 13.5}
 local CARD_SCALE = {0.58, 1.0, 0.58}
 
 local TIERS = {
-    ["S"]  = { z =  13.2, color = {1.0,  0.24, 0.39} },
-    ["A+"] = { z =   8.8, color = {1.0,  0.41, 0.20} },
-    ["A"]  = { z =   4.4, color = {1.0,  0.63, 0.16} },
+    ["S"]  = { z =  19.5, color = {1.0,  0.24, 0.39} },
+    ["A+"] = { z =  13.0, color = {1.0,  0.41, 0.20} },
+    ["A"]  = { z =   6.5, color = {1.0,  0.63, 0.16} },
     ["B+"] = { z =   0.0, color = {0.96, 0.82, 0.20} },
-    ["B"]  = { z =  -4.4, color = {0.63, 0.82, 0.24} },
-    ["C+"] = { z =  -8.8, color = {0.08, 0.78, 0.78} },
-    ["C"]  = { z = -13.2, color = {0.35, 0.43, 0.82} }
+    ["B"]  = { z =  -6.5, color = {0.63, 0.82, 0.24} },
+    ["C+"] = { z = -13.0, color = {0.08, 0.78, 0.78} },
+    ["C"]  = { z = -19.5, color = {0.35, 0.43, 0.82} }
 }
 
 local tier_cards = {
@@ -489,13 +489,13 @@ function getDeckSource()
         end
     end
 
-    -- 2. Надежный поиск по координатам на столе (верхний слот справа: X >= 11.0, Z > 5.0)
+    -- 2. Надежный поиск по координатам на столе (верхний слот справа: X >= 25.0, Z > 6.5)
     local all = getAllObjects()
     local best = nil
     for _, o in ipairs(all) do
         if isCardOrDeck(o) then
             local p = o.getPosition()
-            if p.x >= 11.0 and p.z > 5.0 and p.y < 8.0 then
+            if p.x >= 25.0 and p.z > 6.5 and p.y < 8.0 then
                 if o.tag == "Deck" then return o end
                 best = o
             end
@@ -517,12 +517,12 @@ function getCurrentCard()
         end
     end
 
-    -- 2. Надежный поиск по координатам (центральный слот справа: X >= 11.0, -5.0 <= Z <= 5.0)
+    -- 2. Надежный поиск по координатам (центральный слот справа: X >= 25.0, -6.5 <= Z <= 6.5)
     local all = getAllObjects()
     for _, o in ipairs(all) do
         if o and not o.isDestroyed() and o.tag == "Card" then
             local p = o.getPosition()
-            if p.x >= 11.0 and p.z >= -5.0 and p.z <= 5.0 and p.y < 8.0 then
+            if p.x >= 25.0 and p.z >= -6.5 and p.z <= 6.5 and p.y < 8.0 then
                 return o
             end
         end
@@ -530,7 +530,7 @@ function getCurrentCard()
     for _, o in ipairs(all) do
         if o and not o.isDestroyed() and o.tag == "Deck" then
             local p = o.getPosition()
-            if p.x >= 11.0 and p.z >= -5.0 and p.z <= 5.0 and p.y < 8.0 then
+            if p.x >= 25.0 and p.z >= -6.5 and p.z <= 6.5 and p.y < 8.0 then
                 return o
             end
         end
@@ -548,13 +548,13 @@ function getAiSource()
         end
     end
 
-    -- 2. Надежный поиск по координатам (нижний слот справа: X >= 11.0, Z < -5.0)
+    -- 2. Надежный поиск по координатам (нижний слот справа: X >= 25.0, Z < -6.5)
     local all = getAllObjects()
     local best = nil
     for _, o in ipairs(all) do
         if isCardOrDeck(o) then
             local p = o.getPosition()
-            if p.x >= 11.0 and p.z < -5.0 and p.y < 8.0 then
+            if p.x >= 25.0 and p.z < -6.5 and p.y < 8.0 then
                 if o.tag == "Deck" then return o end
                 best = o
             end
@@ -704,7 +704,7 @@ function placeCardInTier(tier, pcolor)
     if count >= MAX_CAPACITY then
         broadcastToAll("Тир " .. tier .. " заполнен! Старые карты собраны в стопку.", {0.9, 0.8, 0.3})
         for i, old_c in ipairs(active_cards) do
-            old_c.setPositionSmooth({11.5, 1.2 + (i * 0.05), t_info.z})
+            old_c.setPositionSmooth({25.0, 1.2 + (i * 0.05), t_info.z})
             old_c.setRotationSmooth({0, 180, 0})
         end
         active_cards = {}
@@ -715,8 +715,8 @@ function placeCardInTier(tier, pcolor)
     local col = count % MAX_COLS
     local row = math.floor(count / MAX_COLS)
 
-    local target_x = -17.0 + col * 1.8
-    local target_z = t_info.z + (row == 0 and 0.35 or -0.35)
+    local target_x = -34.0 + col * 3.7
+    local target_z = t_info.z + (row == 0 and 0.5 or -0.5)
 
     card.setScale(CARD_SCALE)
     card.setPositionSmooth({target_x, 1.2 + (row * 0.05), target_z})
@@ -779,8 +779,8 @@ def create_tier_table_image(output_path: str):
 
     try:
         font_tier = ImageFont.truetype(r"C:\Windows\Fonts\arialbd.ttf", 68)
-        font_sub = ImageFont.truetype(r"C:\Windows\Fonts\arial.ttf", 15)
-        font_title = ImageFont.truetype(r"C:\Windows\Fonts\arialbd.ttf", 26)
+        font_sub = ImageFont.truetype(r"C:\Windows\Fonts\arial.ttf", 13)
+        font_title = ImageFont.truetype(r"C:\Windows\Fonts\arialbd.ttf", 20)
     except Exception:
         font_tier = font_sub = font_title = ImageFont.load_default()
 
@@ -836,28 +836,28 @@ def create_tier_table_image(output_path: str):
     draw.rounded_rectangle([deck_x1, deck_y1, deck_x2, deck_y2], radius=12, fill=(24, 28, 38), outline=(180, 140, 50), width=3)
 
     center_x = (deck_x1 + deck_x2) // 2
-    slot_w = 200
-    slot_h = 280
+    slot_w = 140
+    slot_h = 195
     half_w = slot_w // 2
     half_h = slot_h // 2
 
-    # 1. Верхний слот: ОСНОВНАЯ КОЛОДА (posZ: 9.0, Y: 330)
+    # 1. Верхний слот: ОСНОВНАЯ КОЛОДА (posZ: 13.5, Y: 330)
     s1_y = 330
-    draw.rounded_rectangle([center_x - half_w, s1_y - half_h, center_x + half_w, s1_y + half_h], radius=10, fill=(34, 40, 56), outline=(220, 180, 70), width=2)
-    draw.text((center_x, s1_y - 18), "MAIN DECK", fill=(240, 210, 120), font=font_title, anchor="mm")
-    draw.text((center_x, s1_y + 18), "ОСНОВНАЯ КОЛОДА", fill=(170, 160, 130), font=font_sub, anchor="mm")
+    draw.rounded_rectangle([center_x - half_w, s1_y - half_h, center_x + half_w, s1_y + half_h], radius=8, fill=(34, 40, 56), outline=(220, 180, 70), width=2)
+    draw.text((center_x, s1_y - 14), "MAIN DECK", fill=(240, 210, 120), font=font_title, anchor="mm")
+    draw.text((center_x, s1_y + 14), "ОСНОВНАЯ КОЛОДА", fill=(170, 160, 130), font=font_sub, anchor="mm")
 
     # 2. Центральный слот: DRAW HERE / ТЕКУЩАЯ КАРТА (posZ: 0.0, Y: 720)
     s2_y = 720
-    draw.rounded_rectangle([center_x - half_w, s2_y - half_h, center_x + half_w, s2_y + half_h], radius=10, fill=(38, 44, 62), outline=(240, 200, 80), width=2)
-    draw.text((center_x, s2_y - 18), "DRAW HERE", fill=(240, 210, 100), font=font_title, anchor="mm")
-    draw.text((center_x, s2_y + 18), "ТЕКУЩАЯ КАРТА", fill=(180, 170, 140), font=font_sub, anchor="mm")
+    draw.rounded_rectangle([center_x - half_w, s2_y - half_h, center_x + half_w, s2_y + half_h], radius=8, fill=(38, 44, 62), outline=(240, 200, 80), width=2)
+    draw.text((center_x, s2_y - 14), "DRAW HERE", fill=(240, 210, 100), font=font_title, anchor="mm")
+    draw.text((center_x, s2_y + 14), "ТЕКУЩАЯ КАРТА", fill=(180, 170, 140), font=font_sub, anchor="mm")
 
-    # 3. Нижний слот: AI DECK / КОЛОДА AI (posZ: -9.0, Y: 1110)
+    # 3. Нижний слот: AI DECK / КОЛОДА AI (posZ: -13.5, Y: 1110)
     s3_y = 1110
-    draw.rounded_rectangle([center_x - half_w, s3_y - half_h, center_x + half_w, s3_y + half_h], radius=10, fill=(36, 32, 54), outline=(170, 110, 220), width=2)
-    draw.text((center_x, s3_y - 18), "AI DECK", fill=(210, 150, 255), font=font_title, anchor="mm")
-    draw.text((center_x, s3_y + 18), "КОЛОДА AI", fill=(160, 130, 190), font=font_sub, anchor="mm")
+    draw.rounded_rectangle([center_x - half_w, s3_y - half_h, center_x + half_w, s3_y + half_h], radius=8, fill=(36, 32, 54), outline=(170, 110, 220), width=2)
+    draw.text((center_x, s3_y - 14), "AI DECK", fill=(210, 150, 255), font=font_title, anchor="mm")
+    draw.text((center_x, s3_y + 14), "КОЛОДА AI", fill=(160, 130, 190), font=font_sub, anchor="mm")
 
     img.save(output_path, "PNG")
 
@@ -2139,7 +2139,7 @@ class DeckGenerator:
                 contained_objects.append({
                     "Name": "Card",
                     "Transform": {
-                        "posX": 16.5, "posY": 1.5, "posZ": 9.0,
+                        "posX": 35.0, "posY": 1.5, "posZ": 13.5,
                         "rotX": 0.0, "rotY": 180.0, "rotZ": 180.0,
                         "scaleX": 0.58, "scaleY": 1.0, "scaleZ": 0.58
                     },
@@ -2150,13 +2150,13 @@ class DeckGenerator:
                     }
                 })
 
-        # Колода появляется прямо в верхней зоне "MAIN DECK" на тир-столе (posX: 16.5, posZ: 9.0)
+        # Колода появляется прямо в верхней зоне "MAIN DECK" на тир-столе (posX: 35.0, posZ: 13.5)
         deck_object = {
             "Name": "DeckCustom",
             "Transform": {
-                "posX": 16.5,
+                "posX": 35.0,
                 "posY": 1.5,
-                "posZ": 9.0,
+                "posZ": 13.5,
                 "rotX": 0.0,
                 "rotY": 180.0,
                 "rotZ": 180.0,
