@@ -1718,10 +1718,11 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
     def _handle_post(self):
         url_path = self.path.split("?")[0]
         content_length = int(self.headers.get("Content-Length", 0))
+        content_type = (self.headers.get("Content-Type") or "").lower()
         body = self.rfile.read(content_length) if content_length > 0 else b""
 
         payload = {}
-        if body:
+        if body and not (url_path == "/api/import-zip" and "json" not in content_type):
             try:
                 payload = json.loads(body.decode("utf-8"))
             except Exception:
@@ -2257,13 +2258,16 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
                 return
 
             zip_b64 = payload.get("data")
-            raw_filename = payload.get("filename", "Friend_Deck.zip")
-            if not zip_b64:
+            raw_filename = payload.get("filename") or urllib.parse.unquote(self.headers.get("X-Filename", "Friend_Deck.zip"))
+            if zip_b64:
+                zip_bytes = base64.b64decode(zip_b64)
+            elif body and ("json" not in content_type or body.startswith(b"PK")):
+                zip_bytes = body
+            else:
                 self._send_json({"success": False, "error": "Данные архива отсутствуют."}, 400)
                 return
 
             try:
-                zip_bytes = base64.b64decode(zip_b64)
                 # Проверим, не является ли архив коллекцией нескольких ZIP-файлов
                 with zipfile.ZipFile(io.BytesIO(zip_bytes), "r") as z_check:
                     nested_zips = [item for item in z_check.infolist() if item.filename.lower().endswith(".zip")]

@@ -1662,49 +1662,37 @@ document.addEventListener("DOMContentLoaded", () => {
       btnImportZip.disabled = true;
       btnImportZip.textContent = "Импорт...";
 
-      const reader = new FileReader();
-      reader.onload = async () => {
-        try {
-          const base64Data = reader.result.split(",")[1];
-          const res = await fetch("/api/import-zip", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              filename: file.name,
-              data: base64Data
-            })
-          });
-          const data = await res.json();
-          if (data.success) {
-            if (data.is_collection) {
-              const gamesCount = (data.decks || []).filter(d => d.deck_type !== "saved_object").length;
-              const objCount = (data.decks || []).filter(d => d.deck_type === "saved_object").length;
-              showToast(`Коллекция импортирована! Игр (Save & Load): ${gamesCount}, Saved Objects: ${objCount}.`, "success", "Коллекция импортирована", 9000);
-            } else if (data.deck_type === "saved_object") {
-              showToast(`Колода от друга импортирована в Saved Objects ("${data.save_file}")! Откройте Objects → Saved Objects в игре.`, "success", "Импортировано в Saved Objects", 9000);
-            } else {
-              showToast(`Колода от друга импортирована как Игра (#${data.save_num}: "${data.save_file}")! Загрузите через Games → Save & Load.`, "success", "Импортировано в Save & Load", 9000);
-            }
-            loadInstalledDecks();
+      try {
+        const res = await fetch("/api/import-zip", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/zip",
+            "X-Filename": encodeURIComponent(file.name)
+          },
+          body: file
+        });
+        const data = await res.json();
+        if (data.success) {
+          if (data.is_collection) {
+            const gamesCount = (data.decks || []).filter(d => d.deck_type !== "saved_object").length;
+            const objCount = (data.decks || []).filter(d => d.deck_type === "saved_object").length;
+            showToast(`Коллекция импортирована! Игр (Save & Load): ${gamesCount}, Saved Objects: ${objCount}.`, "success", "Коллекция импортирована", 9000);
+          } else if (data.deck_type === "saved_object") {
+            showToast(`Колода от друга импортирована в Saved Objects ("${data.save_file}")! Откройте Objects → Saved Objects в игре.`, "success", "Импортировано в Saved Objects", 9000);
           } else {
-            showToast("Ошибка импорта архива: " + (data.error || "Неизвестная ошибка"), "error", "Ошибка импорта");
+            showToast(`Колода от друга импортирована как Игра (#${data.save_num}: "${data.save_file}")! Загрузите через Games → Save & Load.`, "success", "Импортировано в Save & Load", 9000);
           }
-        } catch (err) {
-          showToast("Сетевая ошибка при импорте: " + err.message, "error", "Сбой сети");
-        } finally {
-          btnImportZip.disabled = false;
-          btnImportZip.textContent = "Импорт архива";
-          friendZipInput.value = "";
+          loadInstalledDecks();
+        } else {
+          showToast("Ошибка импорта архива: " + (data.error || "Неизвестная ошибка"), "error", "Ошибка импорта");
         }
-      };
-
-      reader.onerror = () => {
-        showToast("Не удалось прочитать выбранный файл.", "error", "Ошибка чтения файла");
+      } catch (err) {
+        showToast("Сетевая ошибка при импорте: " + err.message, "error", "Сбой сети");
+      } finally {
         btnImportZip.disabled = false;
         btnImportZip.textContent = "Импорт архива";
-      };
-
-      reader.readAsDataURL(file);
+        friendZipInput.value = "";
+      }
     });
   }
 
