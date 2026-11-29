@@ -264,6 +264,59 @@ def sync_deck_assets_to_mod_cache(assets_dir: Path, stable_id: str, mods_images_
     return sync_files_to_mod_cache(file_map, stable_id, mods_images_dir)
 
 
+def create_default_hand_triggers() -> list[dict]:
+    """Создает 6 цветовых зон (HandTrigger) вокруг стола, чтобы до 6 игроков могли выбрать цвет и управлять картами."""
+    seats = [
+        ("White",  "hndwht", -12.0, -16.5, 0.0),
+        ("Red",    "hndred",   0.0, -16.5, 0.0),
+        ("Blue",   "hndblu",  12.0, -16.5, 0.0),
+        ("Green",  "hndgrn",  12.0,  16.5, 180.0),
+        ("Yellow", "hndylw",   0.0,  16.5, 180.0),
+        ("Purple", "hndprp", -12.0,  16.5, 180.0),
+    ]
+    triggers = []
+    for color_name, guid, px, pz, ry in seats:
+        triggers.append({
+            "GUID": guid,
+            "Name": "HandTrigger",
+            "Transform": {
+                "posX": px,
+                "posY": 2.5,
+                "posZ": pz,
+                "rotX": 0.0,
+                "rotY": ry,
+                "rotZ": 0.0,
+                "scaleX": 8.0,
+                "scaleY": 4.0,
+                "scaleZ": 4.5
+            },
+            "Nickname": "",
+            "Description": "",
+            "GMNotes": "",
+            "AltLookAngle": {"x": 0.0, "y": 0.0, "z": 0.0},
+            "ColorDiffuse": {"r": 1.0, "g": 1.0, "b": 1.0, "a": 0.0},
+            "LayoutGroupSortIndex": 0,
+            "Value": 0,
+            "Locked": True,
+            "Grid": False,
+            "Snap": True,
+            "IgnoreFoW": False,
+            "MeasureMovement": False,
+            "DragSelectable": True,
+            "Autoraise": True,
+            "Sticky": True,
+            "Tooltip": True,
+            "GridProjection": False,
+            "HideWhenFaceDown": False,
+            "Hands": False,
+            "FogColor": color_name,
+            "LuaScript": "",
+            "LuaScriptState": "",
+            "XmlUI": ""
+        })
+    return triggers
+
+
 def create_save_thumbnail(src_path: Union[str, Path], dest_path: Union[str, Path], crop_first_card: bool = False) -> bool:
     """Создает стандартную квадратную миниатюру 256x256 PNG для меню Save & Load Tabletop Simulator."""
     try:
@@ -1743,7 +1796,7 @@ class DeckGenerator:
                     "Hiding": 0,
                     "HandStates": []
                 },
-                "ObjectStates": [deck_object]
+                "ObjectStates": [deck_object] + create_default_hand_triggers()
             }
         else:
             tts_save_data = {

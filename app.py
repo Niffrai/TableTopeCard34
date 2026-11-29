@@ -24,7 +24,8 @@ from generator import (
     DeckGenerator, to_file_uri, create_tier_table_image, create_dark_anime_skybox,
     get_tts_cache_filename, get_tts_mods_images_dir, get_tts_mods_raw_dir, get_tts_meta_dir,
     get_deck_stable_id, sync_deck_assets_to_mod_cache, sync_files_to_mod_cache,
-    natural_sheet_sort_key, detect_sheet_geometry, create_save_thumbnail
+    natural_sheet_sort_key, detect_sheet_geometry, create_save_thumbnail,
+    create_default_hand_triggers
 )
 
 PORT = 5000
@@ -601,6 +602,24 @@ def repair_deck_json_geometry(data: dict, file_map: dict[str, Path]) -> bool:
     return changed
 
 
+def ensure_game_hand_triggers(data: dict) -> bool:
+    """Гарантирует наличие 6 цветовых зон рук (HandTrigger) в игровом сохранении для коопа."""
+    objs = data.get("ObjectStates")
+    if not isinstance(objs, list):
+        return False
+    has_triggers = any(isinstance(o, dict) and o.get("Name") == "HandTrigger" for o in objs)
+    if has_triggers:
+        return False
+    data.setdefault("Hands", {
+        "Enable": True,
+        "DisableUnused": False,
+        "Hiding": 0,
+        "HandStates": []
+    })
+    objs.extend(create_default_hand_triggers())
+    return True
+
+
 def sync_and_migrate_save_if_needed(fpath: Path, data: dict, assets_path: Optional[Path], saves_dir: Path) -> dict:
     """Переводит старые сохранения на кэш Mods/Images (без дублирования в Deck_Assets),
     дедуплицирует по контенту и исправляет геометрию листов (квадратные/пустые карты)."""
@@ -688,6 +707,9 @@ def sync_and_migrate_save_if_needed(fpath: Path, data: dict, assets_path: Option
         replace_uris(data)
 
     if repair_deck_json_geometry(data, file_map):
+        file_changed = True
+
+    if fpath.parent.name.lower() != "saved objects" and ensure_game_hand_triggers(data):
         file_changed = True
 
     if file_changed:
@@ -1043,6 +1065,8 @@ def export_single_tts_deck(deck_type: str, filename: str) -> tuple[io.BytesIO | 
     replace_file_uris(save_data)
     if file_map:
         repair_deck_json_geometry(save_data, file_map)
+    if deck_type == "game":
+        ensure_game_hand_triggers(save_data)
 
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
@@ -1261,6 +1285,7 @@ def unpack_and_import_deck_zip(zip_bytes: bytes, raw_filename: str, saves_dir: P
                     if not save_data.get("SkyURL") and "custom_sky.jpg" in url_map:
                         save_data["Sky"] = "Sky_Custom"
                         save_data["SkyURL"] = url_map["custom_sky.jpg"]
+                    ensure_game_hand_triggers(save_data)
 
                 with open(save_json_file, "w", encoding="utf-8") as out_jf:
                     json.dump(save_data, out_jf, ensure_ascii=False, indent=2)
