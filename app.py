@@ -24,7 +24,7 @@ from generator import (
     DeckGenerator, to_file_uri, create_tier_table_image, create_dark_anime_skybox,
     get_tts_cache_filename, get_tts_mods_images_dir, get_tts_mods_raw_dir, get_tts_meta_dir,
     get_deck_stable_id, sync_deck_assets_to_mod_cache, sync_files_to_mod_cache,
-    natural_sheet_sort_key, detect_sheet_geometry
+    natural_sheet_sort_key, detect_sheet_geometry, create_save_thumbnail
 )
 
 PORT = 5000
@@ -352,17 +352,26 @@ def is_generator_deck(data: dict) -> bool:
     """Проверяет, создана ли колода или игра данным генератором."""
     if data.get("Creator") == "TTS_Deck_Builder" or "TTS_Deck_Builder" in data.get("Tags", []):
         return True
+    if "Tabletop Simulator Deck Builder" in str(data.get("Note", "")):
+        return True
+    for u in extract_all_urls_from_save(data):
+        if "Deck_Assets" in u or "deck_sheet_" in u or "tts-card-generator" in u:
+            return True
     objs = data.get("ObjectStates", [])
     for obj in objs:
         desc = obj.get("Description", "")
         if "Колода из" in desc:
             return True
-        cdeck = obj.get("CustomDeck", {})
-        for deck_info in cdeck.values():
-            face = deck_info.get("FaceURL", "")
-            if "Deck_Assets" in face or "deck_sheet_" in face or "tts-card-generator" in face:
-                return True
     return False
+
+
+def extract_existing_deck_id(urls: list[str]) -> Optional[str]:
+    """Извлекает стабильный идентификатор колоды deck_xxxxxxxxxxxx из виртуальных URL TTS."""
+    for u in urls:
+        m = re.search(r"tts-card-generator\.local/decks/(deck_[a-zA-Z0-9_]+)/", str(u))
+        if m:
+            return m.group(1)
+    return None
 
 
 def extract_all_urls_from_save(data: dict) -> list[str]:
@@ -472,8 +481,8 @@ def cleanup_unused_cache_files(urls_to_check: list[str], saves_dir: Path, exclud
     return deleted, freed
 
 
-def clean_save_file_infos(saves_dir: Path):
-    """Удаляет несуществующие и служебные записи (например, из Deck_Assets) из SaveFileInfos.json."""
+def clean_save_file_infos(saves_dir: Path, exclude_files: Optional[set[str]] = None):
+    """Удаляет несуществующие, служебные или обновлённые записи из SaveFileInfos.json."""
     info_path = saves_dir / "SaveFileInfos.json"
     if not info_path.exists():
         return
@@ -484,10 +493,12 @@ def clean_save_file_infos(saves_dir: Path):
             return
         cleaned = []
         changed = False
+        excl_lower = {e.lower() for e in exclude_files} if exclude_files else set()
         for item in entries:
             dpath = item.get("Directory", "")
             norm = dpath.replace("//", "\\").replace("/", "\\")
-            if "\\Deck_Assets\\" in norm or not os.path.exists(norm):
+            bname = os.path.basename(norm).lower()
+            if "\\Deck_Assets\\" in norm or not os.path.exists(norm) or (bname and bname in excl_lower):
                 changed = True
                 continue
             cleaned.append(item)
@@ -620,7 +631,12 @@ def sync_and_migrate_save_if_needed(fpath: Path, data: dict, assets_path: Option
         if fn.lower().startswith("deck_sheet_")
     ]
     deck_name = data.get("SaveName") or (data.get("ObjectStates", [{}])[0].get("Nickname") if data.get("ObjectStates") else "") or fpath.stem
-    stable_id = get_deck_stable_id(deck_name, sheet_paths if sheet_paths else list(file_map.values())[0])
+
+    existing_id = extract_existing_deck_id(old_urls)
+    if existing_id and not any(u.startswith("file:///") for u in old_urls):
+        stable_id = existing_id
+    else:
+        stable_id = get_deck_stable_id(deck_name, sheet_paths if sheet_paths else list(file_map.values())[0])
 
     expected_prefix = f"http://tts-card-generator.local/decks/{stable_id}/"
     needs_url_update = any(
@@ -711,10 +727,10 @@ def get_tts_decks() -> list[dict]:
     decks = []
     mods_images_dir = get_tts_mods_images_dir(saves_dir)
 
-    # 1. Games (TS_Save_X.json в папке Saves/)
+    # 1. Games (*.json в папке Saves/, кроме системного SaveFileInfos.json)
     try:
         for fname in os.listdir(saves_dir):
-            if fname.startswith("TS_Save_") and fname.endswith(".json"):
+            if fname.endswith(".json") and fname.lower() != "savefileinfos.json":
                 fpath = saves_dir / fname
                 try:
                     with open(fpath, "r", encoding="utf-8") as jf:
@@ -1006,7 +1022,8 @@ def export_single_tts_deck(deck_type: str, filename: str) -> tuple[io.BytesIO | 
         file_map[fn] for fn in sorted(file_map.keys(), key=natural_sheet_sort_key)
         if fn.lower().startswith("deck_sheet_")
     ]
-    stable_id = get_deck_stable_id(clean_name, sheet_paths if sheet_paths else (list(file_map.values())[0] if file_map else None))
+    existing_id = extract_existing_deck_id(extract_all_urls_from_save(save_data))
+    stable_id = existing_id or get_deck_stable_id(clean_name, sheet_paths if sheet_paths else (list(file_map.values())[0] if file_map else None))
 
     url_map = sync_files_to_mod_cache(file_map, stable_id, mods_images_dir) if file_map else {}
 
@@ -1038,8 +1055,26 @@ def export_single_tts_deck(deck_type: str, filename: str) -> tuple[io.BytesIO | 
         }, ensure_ascii=False, indent=2))
 
         png_path = target_dir / clean_file.replace(".json", ".png")
-        if png_path.exists():
-            z.write(str(png_path), f"{clean_name}.png")
+        with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp_thumb:
+            tmp_thumb_path = tmp_thumb.name
+        try:
+            thumb_ok = False
+            if png_path.exists():
+                thumb_ok = create_save_thumbnail(str(png_path), tmp_thumb_path)
+            if not thumb_ok and "card_back.png" in file_map:
+                thumb_ok = create_save_thumbnail(str(file_map["card_back.png"]), tmp_thumb_path)
+            if not thumb_ok and sheet_paths:
+                thumb_ok = create_save_thumbnail(str(sheet_paths[0]), tmp_thumb_path, crop_first_card=True)
+            if thumb_ok and os.path.exists(tmp_thumb_path):
+                z.write(tmp_thumb_path, f"{clean_name}.png")
+            elif png_path.exists():
+                z.write(str(png_path), f"{clean_name}.png")
+        finally:
+            if os.path.exists(tmp_thumb_path):
+                try:
+                    os.remove(tmp_thumb_path)
+                except Exception:
+                    pass
 
         added_files = {"deck_save.json", "deck_meta.json", f"{clean_name.lower()}.png"}
         for fname, fpath in sorted(file_map.items(), key=lambda kv: natural_sheet_sort_key(kv[0])):
@@ -1072,6 +1107,7 @@ def unpack_and_import_deck_zip(zip_bytes: bytes, raw_filename: str, saves_dir: P
                     with open(target_file, "wb") as out_f:
                         out_f.write(z.read(item.filename))
 
+        meta_deck_id = None
         meta_file = tmp_dir / "deck_meta.json"
         if meta_file.exists():
             try:
@@ -1080,6 +1116,8 @@ def unpack_and_import_deck_zip(zip_bytes: bytes, raw_filename: str, saves_dir: P
                     if mdata.get("deck_title"):
                         deck_name = mdata["deck_title"]
                         clean_name = re.sub(r'[\\/*?:"<>| ]', '_', deck_name)
+                    if mdata.get("deck_id"):
+                        meta_deck_id = mdata["deck_id"]
             except Exception:
                 pass
 
@@ -1092,10 +1130,13 @@ def unpack_and_import_deck_zip(zip_bytes: bytes, raw_filename: str, saves_dir: P
             create_dark_anime_skybox(str(sky_file))
 
         referenced_names = set()
+        json_deck_id = None
         if (tmp_dir / "deck_save.json").exists():
             try:
                 with open(tmp_dir / "deck_save.json", "r", encoding="utf-8") as jf:
-                    for u in extract_all_urls_from_save(json.load(jf)):
+                    raw_urls = extract_all_urls_from_save(json.load(jf))
+                    json_deck_id = extract_existing_deck_id(raw_urls)
+                    for u in raw_urls:
                         bf = os.path.basename(urllib.request.url2pathname(urllib.parse.urlparse(u).path)) if u.startswith("file:///") else os.path.basename(u)
                         if bf:
                             referenced_names.add(bf.lower())
@@ -1114,7 +1155,7 @@ def unpack_and_import_deck_zip(zip_bytes: bytes, raw_filename: str, saves_dir: P
             file_map[fn] for fn in sorted(file_map.keys(), key=natural_sheet_sort_key)
             if fn.lower().startswith("deck_sheet_")
         ]
-        stable_id = get_deck_stable_id(deck_name, sheet_paths if sheet_paths else (list(file_map.values())[0] if file_map else None))
+        stable_id = meta_deck_id or json_deck_id or get_deck_stable_id(deck_name, sheet_paths if sheet_paths else (list(file_map.values())[0] if file_map else None))
 
         url_map = sync_files_to_mod_cache(file_map, stable_id, mods_images_dir)
 
@@ -1201,13 +1242,28 @@ def unpack_and_import_deck_zip(zip_bytes: bytes, raw_filename: str, saves_dir: P
                 is_saved_game=True
             )
 
-        for icon_name in (f"{clean_name}.png", "card_back.png", "deck_sheet_1.png"):
-            icon_path = tmp_dir / icon_name
-            if icon_path.exists():
-                shutil.copy2(icon_path, save_png_file)
-                break
+        # Генерируем стандартную квадратную миниатюру 256x256 PNG для меню Save & Load
+        thumb_written = False
+        safe_title_no_space = re.sub(r'[\\/*?:"<>|\r\n\t]', '_', deck_name).strip()
+        icon_candidates = [
+            tmp_dir / f"{clean_name}.png",
+            tmp_dir / f"{safe_title_no_space}.png",
+        ]
+        for extra_p in sorted(tmp_dir.glob("*.png")):
+            low = extra_p.name.lower()
+            if not low.startswith("deck_sheet_") and low not in ("tier_table.png", "card_back.png"):
+                icon_candidates.append(extra_p)
+        icon_candidates.append(tmp_dir / "card_back.png")
 
-    clean_save_file_infos(saves_dir)
+        for cand in icon_candidates:
+            if cand.exists() and cand.is_file():
+                if create_save_thumbnail(str(cand), str(save_png_file)):
+                    thumb_written = True
+                    break
+        if not thumb_written and sheet_paths:
+            create_save_thumbnail(str(sheet_paths[0]), str(save_png_file), crop_first_card=True)
+
+    clean_save_file_infos(saves_dir, exclude_files={save_json_file.name})
 
     return {
         "success": True,
@@ -1302,7 +1358,9 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
             return
 
         if url_path == "/api/tts-decks":
-            self._send_json({"success": True, "decks": get_tts_decks()})
+            saves_dir = find_tts_saves_dir()
+            steam_cloud = bool(saves_dir and (saves_dir / "steam_autocloud.vdf").exists())
+            self._send_json({"success": True, "decks": get_tts_decks(), "steam_cloud_active": steam_cloud})
             return
 
         if url_path == "/api/export-tts-deck":
@@ -1355,8 +1413,11 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
             return
 
         if url_path == "/api/export-zip":
-            sheets = [f for f in os.listdir(OUTPUT_DIR) if f.startswith("deck_sheet_") and f.endswith(".png")]
-            if not sheets:
+            sheet_filenames = sorted(
+                [f for f in os.listdir(OUTPUT_DIR) if f.startswith("deck_sheet_") and f.endswith(".png")],
+                key=natural_sheet_sort_key
+            )
+            if not sheet_filenames:
                 self.send_error(404, "Колода ещё не сгенерирована")
                 return
 
@@ -1368,9 +1429,23 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
             if not os.path.exists(sky_path):
                 create_dark_anime_skybox(sky_path)
 
+            back_path = os.path.join(OUTPUT_DIR, "card_back.png")
+
             deck_title = None
-            if app_state.get("result") and app_state["result"].get("deck_title"):
-                deck_title = app_state["result"]["deck_title"]
+            saved_sheets_meta = None
+            if app_state.get("result"):
+                deck_title = app_state["result"].get("deck_title")
+                saved_sheets_meta = app_state["result"].get("sheets")
+            if not deck_title or not saved_sheets_meta:
+                last_res_path = os.path.join(OUTPUT_DIR, "last_deck_result.json")
+                if os.path.exists(last_res_path):
+                    try:
+                        with open(last_res_path, "r", encoding="utf-8") as lf:
+                            lr = json.load(lf)
+                            deck_title = deck_title or lr.get("deck_title")
+                            saved_sheets_meta = saved_sheets_meta or lr.get("sheets")
+                    except Exception:
+                        pass
             if not deck_title:
                 saved_deck_json = os.path.join(OUTPUT_DIR, "tts_saved_deck.json")
                 if os.path.exists(saved_deck_json):
@@ -1392,52 +1467,136 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
             if not ascii_fallback.endswith(".zip"):
                 ascii_fallback = "deck.zip"
 
-            buf = io.BytesIO()
-            with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-                for fname in sorted(os.listdir(OUTPUT_DIR)):
-                    if fname.endswith((".png", ".jpg")) and not fname.startswith("thumb"):
-                        fpath = os.path.join(OUTPUT_DIR, fname)
-                        if os.path.isfile(fpath):
-                            z.write(fpath, fname)
+            file_map: dict[str, Path] = {}
+            sheet_paths = []
+            for fn in sheet_filenames:
+                sp = Path(os.path.join(OUTPUT_DIR, fn))
+                file_map[fn] = sp
+                sheet_paths.append(sp)
+            if os.path.exists(back_path):
+                file_map["card_back.png"] = Path(back_path)
+            if os.path.exists(table_path):
+                file_map["tier_table.png"] = Path(table_path)
+            if os.path.exists(sky_path):
+                file_map["custom_sky.jpg"] = Path(sky_path)
 
-                json_path = os.path.join(OUTPUT_DIR, "tts_saved_deck.json")
-                if os.path.exists(json_path):
-                    z.write(json_path, "deck_save.json")
+            stable_id = get_deck_stable_id(deck_title, sheet_paths)
+            base_url = f"http://tts-card-generator.local/decks/{stable_id}"
+            url_map = {fn: f"{base_url}/{fn}" for fn in file_map}
 
-                instruction_text = (
-                    "========================================================================\r\n"
-                    "ИНСТРУКЦИЯ ПО УСТАНОВКЕ КОЛОДЫ В TABLETOP SIMULATOR\r\n"
-                    "========================================================================\r\n\r\n"
-                    "СПОСОБ 1 (САМЫЙ ПРОСТОЙ — ЕСЛИ У ВАС ЕСТЬ ЭТО ПРИЛОЖЕНИЕ):\r\n"
-                    "1. Запустите программу Tabletop Simulator Deck Builder (run.bat).\r\n"
-                    "2. Нажмите кнопку «Импорт архива» в верхней шапке.\r\n"
-                    "3. Выберите этот ZIP-архив.\r\n"
-                    "   Приложение САМО распакует все файлы в ваш Tabletop Simulator,\r\n"
-                    "   пропишет пути к текстурам стола Tier List, колоды и стилизованного тёмного фона.\r\n"
-                    "4. Откройте в Tabletop Simulator: Games -> Save & Load -> загрузите сохранение!\r\n\r\n"
-                    "------------------------------------------------------------------------\r\n"
-                    "СПОСОБ 2 (ВРУЧНУЮ БЕЗ ПРИЛОЖЕНИЯ В ИГРЕ):\r\n"
-                    "1. Распакуйте этот архив в любую удобную папку на компьютере.\r\n"
-                    "2. Запустите Tabletop Simulator и создайте стол.\r\n"
-                    "3. Установка стола Tier List (S, A+, A, B+, B, C+, C):\r\n"
-                    "   В верхнем меню игры выберите: Objects -> Tables -> Custom Table.\r\n"
-                    "   В появившемся окне укажите файл 'tier_table.png' из распакованной папки.\r\n"
-                    "4. Установка тёмного стилизованного фона (устраняет засветы карт):\r\n"
-                    "   В верхнем меню выберите: Objects -> Backgrounds -> Custom Background.\r\n"
-                    "   В появившемся окне укажите файл 'custom_sky.jpg' из распакованной папки.\r\n"
-                    "5. Установка колоды карт:\r\n"
-                    "   В меню выберите: Objects -> Components -> Cards -> Custom Deck.\r\n"
-                    "   - Face (Лицо): выберите 'deck_sheet_1.png'\r\n"
-                    "   - Back (Рубашка): выберите 'card_back.png'\r\n"
-                    "   - Width (Ширина): 10\r\n"
-                    "   - Height (Высота): 7 (или число рядов)\r\n"
-                    "   - Number (Количество): 70\r\n"
-                    "   Нажмите Import.\r\n"
-                    "6. Если в архиве несколько листов (deck_sheet_2.png и т.д.), повторите пункт 5\r\n"
-                    "   для каждого листа, а затем сложите стопки вместе клавишей 'G'.\r\n"
-                    "========================================================================\r\n"
+            # Синхронизируем с кэшем TTS отправителя (чтобы в коопе у хоста/клиента совпадал ID)
+            saves_dir = find_tts_saves_dir()
+            if saves_dir:
+                try:
+                    mods_images_dir = get_tts_mods_images_dir(saves_dir)
+                    meta_dir = get_tts_meta_dir(saves_dir)
+                    url_map = sync_files_to_mod_cache(file_map, stable_id, mods_images_dir)
+                    with open(meta_dir / f"{stable_id}.json", "w", encoding="utf-8") as mf:
+                        json.dump({
+                            "deck_id": stable_id,
+                            "deck_title": deck_title,
+                            "base_url": base_url,
+                            "version": 3
+                        }, mf, ensure_ascii=False, indent=2)
+                except Exception:
+                    pass
+
+            sheets_info = []
+            for i, fname in enumerate(sheet_filenames):
+                src = str(file_map[fname])
+                if saved_sheets_meta and i < len(saved_sheets_meta) and saved_sheets_meta[i].get("filename") == fname:
+                    cols = saved_sheets_meta[i]["width"]
+                    rows = saved_sheets_meta[i]["height"]
+                    ccount = saved_sheets_meta[i]["card_count"]
+                else:
+                    geom = detect_sheet_geometry(src, back_path if os.path.exists(back_path) else None)
+                    cols = geom["width"]
+                    rows = geom["height"]
+                    ccount = geom["card_count"]
+                sheets_info.append({
+                    "filename": fname,
+                    "path": src,
+                    "file_uri": url_map.get(fname, ""),
+                    "width": cols,
+                    "height": rows,
+                    "card_count": ccount
+                })
+
+            with tempfile.TemporaryDirectory() as tmp_export_dir:
+                temp_save_json = os.path.join(tmp_export_dir, "deck_save.json")
+                generator.create_tts_deck_json(
+                    json_path=temp_save_json,
+                    sheets=sheets_info,
+                    back_url=url_map.get("card_back.png", ""),
+                    deck_title=deck_title,
+                    table_url=url_map.get("tier_table.png", ""),
+                    sky_url=url_map.get("custom_sky.jpg", ""),
+                    is_saved_game=True
                 )
-                z.writestr("ИНСТРУКЦИЯ_ДЛЯ_ДРУГА.txt", instruction_text.encode("utf-8"))
+                with open(temp_save_json, "r", encoding="utf-8") as sf:
+                    deck_save_text = sf.read()
+
+                temp_thumb_png = os.path.join(tmp_export_dir, f"{clean_title}.png")
+                thumb_ok = False
+                if os.path.exists(back_path):
+                    thumb_ok = create_save_thumbnail(back_path, temp_thumb_png)
+                if not thumb_ok and sheet_paths:
+                    thumb_ok = create_save_thumbnail(str(sheet_paths[0]), temp_thumb_png, crop_first_card=True)
+
+                buf = io.BytesIO()
+                with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+                    z.writestr("deck_save.json", deck_save_text)
+                    z.writestr("deck_meta.json", json.dumps({
+                        "deck_id": stable_id,
+                        "deck_title": deck_title,
+                        "base_url": base_url,
+                        "version": 3
+                    }, ensure_ascii=False, indent=2))
+                    if thumb_ok and os.path.exists(temp_thumb_png):
+                        z.write(temp_thumb_png, f"{clean_title}.png")
+
+                    added_files = {"deck_save.json", "deck_meta.json", f"{clean_title.lower()}.png"}
+                    for fname, fpath in sorted(file_map.items(), key=lambda kv: natural_sheet_sort_key(kv[0])):
+                        if fname.lower() in added_files:
+                            continue
+                        if fpath.exists() and fpath.is_file():
+                            z.write(str(fpath), fname)
+                            added_files.add(fname.lower())
+
+                    instruction_text = (
+                        "========================================================================\r\n"
+                        "ИНСТРУКЦИЯ ПО УСТАНОВКЕ КОЛОДЫ В TABLETOP SIMULATOR\r\n"
+                        "========================================================================\r\n\r\n"
+                        "СПОСОБ 1 (САМЫЙ ПРОСТОЙ — ЕСЛИ У ВАС ЕСТЬ ЭТО ПРИЛОЖЕНИЕ):\r\n"
+                        "1. Запустите программу Tabletop Simulator Deck Builder (run.bat).\r\n"
+                        "2. Нажмите кнопку «Импорт архива» в верхней шапке.\r\n"
+                        "3. Выберите этот ZIP-архив.\r\n"
+                        "   Приложение САМО распакует все файлы в ваш Tabletop Simulator,\r\n"
+                        "   пропишет пути к текстурам стола Tier List, колоды и стилизованного тёмного фона.\r\n"
+                        "4. Откройте в Tabletop Simulator: Games -> Save & Load -> загрузите сохранение!\r\n\r\n"
+                        "------------------------------------------------------------------------\r\n"
+                        "СПОСОБ 2 (ВРУЧНУЮ БЕЗ ПРИЛОЖЕНИЯ В ИГРЕ):\r\n"
+                        "1. Распакуйте этот архив в любую удобную папку на компьютере.\r\n"
+                        "2. Запустите Tabletop Simulator и создайте стол.\r\n"
+                        "3. Установка стола Tier List (S, A+, A, B+, B, C+, C):\r\n"
+                        "   В верхнем меню игры выберите: Objects -> Tables -> Custom Table.\r\n"
+                        "   В появившемся окне укажите файл 'tier_table.png' из распакованной папки.\r\n"
+                        "4. Установка тёмного стилизованного фона (устраняет засветы карт):\r\n"
+                        "   В верхнем меню выберите: Objects -> Backgrounds -> Custom Background.\r\n"
+                        "   В появившемся окне укажите файл 'custom_sky.jpg' из распакованной папки.\r\n"
+                        "5. Установка колоды карт:\r\n"
+                        "   В меню выберите: Objects -> Components -> Cards -> Custom Deck.\r\n"
+                        "   - Face (Лицо): выберите 'deck_sheet_1.png'\r\n"
+                        "   - Back (Рубашка): выберите 'card_back.png'\r\n"
+                        "   - Width (Ширина): 10\r\n"
+                        "   - Height (Высота): 7 (или число рядов)\r\n"
+                        "   - Number (Количество): 70\r\n"
+                        "   Нажмите Import.\r\n"
+                        "6. Если в архиве несколько листов (deck_sheet_2.png и т.д.), повторите пункт 5\r\n"
+                        "   для каждого листа, а затем сложите стопки вместе клавишей 'G'.\r\n"
+                        "========================================================================\r\n"
+                    )
+                    z.writestr("ИНСТРУКЦИЯ_ДЛЯ_ДРУГА.txt", instruction_text.encode("utf-8"))
 
             zip_bytes = buf.getvalue()
             self.send_response(200)
@@ -1700,10 +1859,13 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
                     is_saved_game=True
                 )
 
+                thumb_ok = False
                 if os.path.exists(src_back):
-                    shutil.copy2(src_back, save_png_file)
+                    thumb_ok = create_save_thumbnail(src_back, save_png_file)
+                if not thumb_ok and sheet_paths:
+                    create_save_thumbnail(str(sheet_paths[0]), save_png_file, crop_first_card=True)
 
-                clean_save_file_infos(saves_dir)
+                clean_save_file_infos(saves_dir, exclude_files={save_json_file.name})
 
                 self._send_json({
                     "success": True,
@@ -1811,8 +1973,11 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
                     is_saved_game=False
                 )
 
+                thumb_ok = False
                 if os.path.exists(src_back):
-                    shutil.copy2(src_back, obj_png_file)
+                    thumb_ok = create_save_thumbnail(src_back, obj_png_file)
+                if not thumb_ok and sheet_paths:
+                    create_save_thumbnail(str(sheet_paths[0]), obj_png_file, crop_first_card=True)
 
                 self._send_json({
                     "success": True,
@@ -1835,9 +2000,9 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
             urls_to_clean = []
 
             try:
-                # 1. Удаляем игры TS_Save_X, созданные генератором
+                # 1. Удаляем все игры, созданные генератором (и TS_Save_X, и переименованные в TTS)
                 for fname in os.listdir(saves_dir):
-                    if fname.startswith("TS_Save_") and fname.endswith(".json"):
+                    if fname.endswith(".json") and fname.lower() != "savefileinfos.json":
                         fpath = saves_dir / fname
                         try:
                             with open(fpath, "r", encoding="utf-8") as jf:

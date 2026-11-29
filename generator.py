@@ -129,8 +129,8 @@ def get_tts_meta_dir(saves_dir: Optional[Union[str, Path]] = None) -> Path:
 
 
 def natural_sheet_sort_key(filename: str) -> tuple[int, str]:
-    """Естественная сортировка листов: deck_sheet_2 перед deck_sheet_10."""
-    m = re.search(r"deck_sheet_(\d+)", str(filename), re.IGNORECASE)
+    """Естественная сортировка листов: deck_sheet_2 перед deck_sheet_10 (работает и для кэша TTS без подчёркиваний)."""
+    m = re.search(r"deck_?sheet_?(\d+)", str(filename), re.IGNORECASE)
     return (int(m.group(1)), str(filename)) if m else (999999, str(filename))
 
 
@@ -262,6 +262,33 @@ def sync_deck_assets_to_mod_cache(assets_dir: Path, stable_id: str, mods_images_
         if f.lower().endswith((".png", ".jpg", ".jpeg")) and (assets_dir / f).is_file()
     }
     return sync_files_to_mod_cache(file_map, stable_id, mods_images_dir)
+
+
+def create_save_thumbnail(src_path: Union[str, Path], dest_path: Union[str, Path], crop_first_card: bool = False) -> bool:
+    """Создает стандартную квадратную миниатюру 256x256 PNG для меню Save & Load Tabletop Simulator."""
+    try:
+        if not src_path or not os.path.exists(src_path):
+            return False
+        with Image.open(src_path) as raw:
+            img = raw.convert("RGB")
+            if crop_first_card:
+                cw = max(1, img.width // 10)
+                ch = min(img.height, max(1, int(round(cw * 1.4))))
+                img = img.crop((0, 0, cw, ch))
+
+            canvas = Image.new("RGB", (256, 256), (18, 20, 28))
+            scale = min(236 / max(1, img.width), 236 / max(1, img.height))
+            nw = max(1, int(round(img.width * scale)))
+            nh = max(1, int(round(img.height * scale)))
+            resized = img.resize((nw, nh), Image.Resampling.LANCZOS)
+            offset_x = (256 - nw) // 2
+            offset_y = (256 - nh) // 2
+            canvas.paste(resized, (offset_x, offset_y))
+            canvas.save(str(dest_path), "PNG", optimize=True)
+            return True
+    except Exception as e:
+        print(f"[WARN] Failed to create save thumbnail: {e}")
+        return False
 
 
 def create_tier_table_image(output_path: str):

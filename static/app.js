@@ -1105,6 +1105,14 @@ document.addEventListener("DOMContentLoaded", () => {
       const res = await fetch("/api/tts-decks");
       const data = await res.json();
       allInstalledDecks = data.decks || [];
+      const cloudNotice = document.getElementById("steam-cloud-notice");
+      if (cloudNotice) {
+        if (data.steam_cloud_active) {
+          cloudNotice.classList.remove("hidden");
+        } else {
+          cloudNotice.classList.add("hidden");
+        }
+      }
       if (installedDecksBadge) {
         installedDecksBadge.textContent = allInstalledDecks.length;
       }
