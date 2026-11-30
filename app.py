@@ -26,7 +26,8 @@ from generator import (
     get_deck_stable_id, sync_deck_assets_to_mod_cache, sync_files_to_mod_cache,
     natural_sheet_sort_key, detect_sheet_geometry, create_save_thumbnail,
     create_default_hand_triggers, create_default_scripting_triggers,
-    get_tier_table_lua_script, get_tier_table_xml_ui, get_default_tab_states
+    get_tier_table_lua_script, get_tier_table_xml_ui, get_default_tab_states,
+    create_default_control_board, get_control_board_lua_script
 )
 
 PORT = 5000
@@ -666,17 +667,42 @@ def ensure_game_hand_triggers(data: dict) -> bool:
         data["DecalPallet"] = []
         changed = True
 
-    # 2. Проверяем триггеры колод (ScriptingTrigger)
+    if "VectorLines" not in data:
+        data["VectorLines"] = []
+        changed = True
+
+    if "MusicPlayer" not in data:
+        data["MusicPlayer"] = {
+            "RepeatSong": False,
+            "PlaylistEntry": -1,
+            "CurrentAudioTitle": "Empty",
+            "CurrentAudioURL": "",
+            "AudioLibrary": []
+        }
+        changed = True
+
+    for obsolete_k in ("Creator", "Rules"):
+        if obsolete_k in data:
+            del data[obsolete_k]
+            changed = True
+
+    # 2. Удаляем ScriptingTrigger (автоматика колод работает напрямую по координатам и не падает при перезагрузке)
     all_trigger_guids = {"trgdek", "trgdrw", "trgai0", "a00001", "a00002", "a00003"}
-    script_triggers = [o for o in objs if isinstance(o, dict) and o.get("Name") == "ScriptingTrigger" and o.get("GUID") in all_trigger_guids]
-    has_valid_new_triggers = len([t for t in script_triggers if t.get("GUID") in {"a00001", "a00002", "a00003"}]) == 3
-    needs_trigger_refresh = not has_valid_new_triggers or any(
-        t.get("GUID") == "a00001" and (abs(t.get("Transform", {}).get("posX", 0) - 35.0) > 1.0 or abs(t.get("Transform", {}).get("posZ", 0) - 13.5) > 1.0)
-        for t in script_triggers
-    )
-    if needs_trigger_refresh:
+    if any(isinstance(o, dict) and o.get("Name") == "ScriptingTrigger" and o.get("GUID") in all_trigger_guids for o in objs):
         objs[:] = [o for o in objs if not (isinstance(o, dict) and o.get("Name") == "ScriptingTrigger" and o.get("GUID") in all_trigger_guids)]
-        objs.extend(create_default_scripting_triggers())
+        changed = True
+
+    # 2.5. Проверяем физическую 3D-панель управления столом (e00001, e00002)
+    ctrl_guids = {"e00001", "e00002"}
+    ctrl_objs = [o for o in objs if isinstance(o, dict) and o.get("GUID") in ctrl_guids]
+    expected_ctrl_lua = get_control_board_lua_script()
+    needs_ctrl_refresh = len(ctrl_objs) != 2 or any(
+        o.get("GUID") == "e00001" and o.get("LuaScript") != expected_ctrl_lua
+        for o in ctrl_objs
+    )
+    if needs_ctrl_refresh:
+        objs[:] = [o for o in objs if not (isinstance(o, dict) and o.get("GUID") in ctrl_guids)]
+        objs.extend(create_default_control_board())
         changed = True
 
     # 3. Проверяем LuaScript и XmlUI
