@@ -394,7 +394,7 @@ def create_default_scripting_triggers() -> list[dict]:
 
 def get_tier_table_xml_ui() -> str:
     """Возвращает экранный XML UI интерфейс для кнопок управления тир-листом в Tabletop Simulator."""
-    return '''<Panel id="TierControlPanel" rectAlignment="UpperCenter" width="1360" height="66" offsetXY="0 -15" color="#121622F2" raycastTarget="false" active="true">
+    return '''<Panel id="TierControlPanel" rectAlignment="UpperCenter" width="1360" height="66" offsetXY="0 -75" color="#121622F2" raycastTarget="false" active="true">
     <Button id="uiBtnTier_S" rectAlignment="MiddleLeft" offsetXY="20 0" width="82" height="46" color="#FF3C64" onClick="btnTier_S" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" interactable="true" tooltip="Тир S">S</Button>
     <Button id="uiBtnTier_Ap" rectAlignment="MiddleLeft" offsetXY="110 0" width="82" height="46" color="#FF6932" onClick="btnTier_Ap" fontSize="20" fontStyle="Bold" textColor="#FFFFFF" interactable="true" tooltip="Тир A+">A+</Button>
     <Button id="uiBtnTier_A" rectAlignment="MiddleLeft" offsetXY="200 0" width="82" height="46" color="#FFA028" onClick="btnTier_A" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" interactable="true" tooltip="Тир A">A</Button>
@@ -2353,8 +2353,8 @@ class DeckGenerator:
                 "PlayArea": 0.5,
                 "Table": "Table_Custom",
                 "TableURL": table_url or "",
-                "Sky": "Sky_Custom" if sky_url else "Sky_Cathedral",
-                "SkyURL": sky_url or "",
+                "Sky": "Sky_Cathedral",
+                "SkyURL": "",
                 "Note": f"Колода: {deck_title} ({card_counter} карт). Сгенерировано в Tabletop Simulator Deck Builder.",
                 "TabStates": get_default_tab_states(),
                 "MusicPlayer": {

@@ -685,6 +685,12 @@ def ensure_game_hand_triggers(data: dict) -> bool:
             del data[obsolete_k]
             changed = True
 
+    # Sky_Custom в TTS v14 блокирует запуск onLoad() в мультиплеере — всегда используем встроенное небо
+    if data.get("Sky") == "Sky_Custom" or data.get("SkyURL"):
+        data["Sky"] = "Sky_Cathedral"
+        data["SkyURL"] = ""
+        changed = True
+
     # 2. Проверяем триггеры колод (ScriptingTrigger)
     all_trigger_guids = {"trgdek", "trgdrw", "trgai0", "a00001", "a00002", "a00003"}
     script_triggers = [o for o in objs if isinstance(o, dict) and o.get("Name") == "ScriptingTrigger" and o.get("GUID") in all_trigger_guids]
@@ -1470,9 +1476,6 @@ def unpack_and_import_deck_zip(zip_bytes: bytes, raw_filename: str, saves_dir: P
                     if not save_data.get("TableURL") and "tier_table.png" in url_map:
                         save_data["Table"] = "Table_Custom"
                         save_data["TableURL"] = url_map["tier_table.png"]
-                    if not save_data.get("SkyURL") and "custom_sky.jpg" in url_map:
-                        save_data["Sky"] = "Sky_Custom"
-                        save_data["SkyURL"] = url_map["custom_sky.jpg"]
                     ensure_game_hand_triggers(save_data)
 
                 with open(save_json_file, "w", encoding="utf-8") as out_jf:
