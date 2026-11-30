@@ -373,7 +373,7 @@ def create_default_scripting_triggers() -> list[dict]:
 def get_tier_table_xml_ui() -> str:
     """Возвращает экранный XML UI интерфейс для кнопок управления тир-листом в Tabletop Simulator."""
     return '''<Panel id="TierControlPanel" rectAlignment="LowerCenter" width="1360" height="65" offsetXY="0 15">
-    <Image color="#121622F2" />
+    <Image color="#121622F2" raycastTarget="false" />
     <TableLayout columnWidths="82 82 82 82 82 82 82 12 120 110 8 48 54 48 12 215" cellSpacing="8" cellBackgroundColor="transparent" cellBackgroundImage="" autoCalculateHeight="false" height="46" rectAlignment="MiddleCenter">
         <Row preferredHeight="46">
             <Cell><Button color="#FF3C64" onClick="btnTier_S" fontSize="22" fontStyle="Bold" textColor="#FFFFFF">S</Button></Cell>
@@ -618,16 +618,28 @@ function onObjectDrop(player_color, dropped_object)
 end
 
 local function resolvePlayerColor(arg1, arg2)
+    local c = nil
     if type(arg1) == "userdata" and arg1.color then
-        return arg1.color
+        c = arg1.color
+    elseif type(arg2) == "string" and arg2 ~= "" then
+        c = arg2
+    elseif type(arg1) == "string" and arg1 ~= "" then
+        c = arg1
     end
-    if type(arg2) == "string" and arg2 ~= "" then
-        return arg2
+    if not c or c == "Grey" or c == "Black" then
+        return "White"
     end
-    if type(arg1) == "string" and arg1 ~= "" then
-        return arg1
-    end
-    return "White"
+    return c
+end
+
+local function safeNotify(msg, pcolor, rgb)
+    pcall(function()
+        if pcolor and pcolor ~= "Grey" and Player[pcolor] and Player[pcolor].seated then
+            broadcastToColor(msg, pcolor, rgb or {1, 1, 1})
+        else
+            broadcastToAll(msg, rgb or {1, 1, 1})
+        end
+    end)
 end
 
 local function isCardOrDeck(obj)
@@ -756,7 +768,7 @@ function btnDraw(arg1, arg2)
     local pcolor = resolvePlayerColor(arg1, arg2)
     local cur = getCurrentCard()
     if cur then
-        broadcastToColor("Сначала распределите или сбросьте текущую карту!", pcolor, {1, 0.6, 0.2})
+        safeNotify("Сначала распределите или сбросьте текущую карту!", pcolor, {1, 0.6, 0.2})
         return
     end
 
@@ -780,7 +792,7 @@ function btnDraw(arg1, arg2)
             end
             return
         else
-            broadcastToColor("Колода не найдена или карты закончились! Положите колоду в слот MAIN DECK.", pcolor, {1, 0.3, 0.3})
+            safeNotify("Колода не найдена или карты закончились! Положите колоду в слот MAIN DECK.", pcolor, {1, 0.3, 0.3})
             return
         end
     end
@@ -792,7 +804,7 @@ function btnSFW(arg1, arg2)
     local pcolor = resolvePlayerColor(arg1, arg2)
     local card = getCurrentCard()
     if not card then
-        broadcastToColor("Нет карты в зоне показа для сброса!", pcolor, {1, 0.6, 0.2})
+        safeNotify("Нет карты в зоне показа для сброса!", pcolor, {1, 0.6, 0.2})
         return
     end
     card.destruct()
@@ -802,7 +814,7 @@ function btnAI(arg1, arg2)
     local pcolor = resolvePlayerColor(arg1, arg2)
     local card = getCurrentCard()
     if not card then
-        broadcastToColor("Нет карты в зоне показа для перемещения в AI!", pcolor, {1, 0.6, 0.2})
+        safeNotify("Нет карты в зоне показа для перемещения в AI!", pcolor, {1, 0.6, 0.2})
         return
     end
     card.setScale(CARD_SCALE)
@@ -837,7 +849,7 @@ end
 function placeCardInTier(tier, pcolor)
     local card = getCurrentCard()
     if not card then
-        broadcastToColor("Сначала возьмите карту кнопкой [ВЗЯТЬ КАРТУ]!", pcolor, {1, 0.6, 0.2})
+        safeNotify("Сначала возьмите карту кнопкой [ВЗЯТЬ КАРТУ]!", pcolor, {1, 0.6, 0.2})
         return
     end
 
