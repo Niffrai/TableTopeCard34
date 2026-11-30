@@ -393,126 +393,22 @@ def create_default_scripting_triggers() -> list[dict]:
 
 
 def get_tier_table_xml_ui() -> str:
-    """Возвращает пустой XML UI (кнопки размещены на 3D-панели стола для 100% совместимости с мультиплеером и Unity 6)."""
-    return ""
-
-
-def get_control_board_lua_script() -> str:
-    """Возвращает Lua-скрипт для 3D-панели управления столом (работает одинаково стабильно в сингле и мультиплеере)."""
-    return '''function onLoad()
-    local btns = {
-        { fn = "cbTierS",   label = "S",           x = -26.0, w = 1700, fs = 520, bg = {1.0, 0.24, 0.39},  fg = {1, 1, 1},       tip = "В тир S" },
-        { fn = "cbTierAp",  label = "A+",          x = -22.2, w = 1700, fs = 480, bg = {1.0, 0.41, 0.20},  fg = {1, 1, 1},       tip = "В тир A+" },
-        { fn = "cbTierA",   label = "A",           x = -18.4, w = 1700, fs = 520, bg = {1.0, 0.63, 0.16},  fg = {1, 1, 1},       tip = "В тир A" },
-        { fn = "cbTierBp",  label = "B+",          x = -14.6, w = 1700, fs = 480, bg = {0.96, 0.82, 0.20}, fg = {0.1, 0.1, 0.1}, tip = "В тир B+" },
-        { fn = "cbTierB",   label = "B",           x = -10.8, w = 1700, fs = 520, bg = {0.63, 0.82, 0.24}, fg = {0.1, 0.1, 0.1}, tip = "В тир B" },
-        { fn = "cbTierCp",  label = "C+",          x = -7.0,  w = 1700, fs = 480, bg = {0.08, 0.78, 0.78}, fg = {1, 1, 1},       tip = "В тир C+" },
-        { fn = "cbTierC",   label = "C",           x = -3.2,  w = 1700, fs = 520, bg = {0.35, 0.43, 0.82}, fg = {1, 1, 1},       tip = "В тир C" },
-        { fn = "cbSFW",     label = "X SFW",       x = 1.5,   w = 2400, fs = 380, bg = {0.75, 0.22, 0.17}, fg = {1, 1, 1},       tip = "Сбросить карту (SFW)" },
-        { fn = "cbAI",      label = "* AI",        x = 6.7,   w = 2200, fs = 380, bg = {0.56, 0.27, 0.68}, fg = {1, 1, 1},       tip = "Отправить в AI" },
-        { fn = "cbZoomIn",  label = "+",           x = 11.2,  w = 1000, fs = 520, bg = {0.20, 0.29, 0.37}, fg = {1, 1, 1},       tip = "Увеличить карту" },
-        { fn = "cbZoomRst", label = "1:1",         x = 13.6,  w = 1200, fs = 360, bg = {0.17, 0.24, 0.31}, fg = {1, 1, 1},       tip = "Сбросить масштаб" },
-        { fn = "cbZoomOut", label = "-",           x = 16.0,  w = 1000, fs = 520, bg = {0.20, 0.29, 0.37}, fg = {1, 1, 1},       tip = "Уменьшить карту" },
-        { fn = "cbDraw",    label = "ВЗЯТЬ КАРТУ", x = 22.8,  w = 4400, fs = 380, bg = {0.83, 0.67, 0.05}, fg = {0.1, 0.1, 0.1}, tip = "Взять следующую карту" }
-    }
-    for _, b in ipairs(btns) do
-        self.createButton({
-            click_function = b.fn,
-            function_owner = self,
-            label = b.label,
-            position = {b.x, 0.56, 0},
-            rotation = {0, 0, 0},
-            width = b.w,
-            height = 1100,
-            font_size = b.fs,
-            color = b.bg,
-            font_color = b.fg,
-            tooltip = b.tip
-        })
-    end
-end
-
-function cbTierS(obj, pcolor)   Global.call("btnTier_S",    {color = pcolor}) end
-function cbTierAp(obj, pcolor)  Global.call("btnTier_Ap",   {color = pcolor}) end
-function cbTierA(obj, pcolor)   Global.call("btnTier_A",    {color = pcolor}) end
-function cbTierBp(obj, pcolor)  Global.call("btnTier_Bp",   {color = pcolor}) end
-function cbTierB(obj, pcolor)   Global.call("btnTier_B",    {color = pcolor}) end
-function cbTierCp(obj, pcolor)  Global.call("btnTier_Cp",   {color = pcolor}) end
-function cbTierC(obj, pcolor)   Global.call("btnTier_C",    {color = pcolor}) end
-function cbSFW(obj, pcolor)     Global.call("btnSFW",       {color = pcolor}) end
-function cbAI(obj, pcolor)      Global.call("btnAI",        {color = pcolor}) end
-function cbZoomIn(obj, pcolor)  Global.call("btnZoomIn",    {color = pcolor}) end
-function cbZoomRst(obj, pcolor) Global.call("btnZoomReset", {color = pcolor}) end
-function cbZoomOut(obj, pcolor) Global.call("btnZoomOut",   {color = pcolor}) end
-function cbDraw(obj, pcolor)    Global.call("btnDraw",      {color = pcolor}) end
-'''
-
-
-def create_default_control_board() -> list[dict]:
-    """Создает физическую заблокированную 3D-панель кнопок (BlockSquare) вдоль нижней границы тиров."""
-    bar_bg = {
-        "GUID": "e00002",
-        "Name": "BlockSquare",
-        "Transform": {
-            "posX": -6.0, "posY": 0.96, "posZ": -26.5,
-            "rotX": 0.0, "rotY": 0.0, "rotZ": 0.0,
-            "scaleX": 60.0, "scaleY": 0.15, "scaleZ": 3.6
-        },
-        "Nickname": "",
-        "Description": "",
-        "GMNotes": "",
-        "AltLookAngle": {"x": 0.0, "y": 0.0, "z": 0.0},
-        "ColorDiffuse": {"r": 0.07, "g": 0.085, "b": 0.13},
-        "LayoutGroupSortIndex": 0,
-        "Value": 0,
-        "Locked": True,
-        "Grid": False,
-        "Snap": False,
-        "IgnoreFoW": False,
-        "MeasureMovement": False,
-        "DragSelectable": False,
-        "Autoraise": False,
-        "Sticky": False,
-        "Tooltip": False,
-        "GridProjection": False,
-        "HideWhenFaceDown": False,
-        "Hands": False,
-        "LuaScript": "",
-        "LuaScriptState": "",
-        "XmlUI": ""
-    }
-    btn_anchor = {
-        "GUID": "e00001",
-        "Name": "BlockSquare",
-        "Transform": {
-            "posX": -6.0, "posY": 0.50, "posZ": -26.5,
-            "rotX": 0.0, "rotY": 0.0, "rotZ": 0.0,
-            "scaleX": 1.0, "scaleY": 1.0, "scaleZ": 1.0
-        },
-        "Nickname": "",
-        "Description": "",
-        "GMNotes": "",
-        "AltLookAngle": {"x": 0.0, "y": 0.0, "z": 0.0},
-        "ColorDiffuse": {"r": 0.07, "g": 0.085, "b": 0.13},
-        "LayoutGroupSortIndex": 0,
-        "Value": 0,
-        "Locked": True,
-        "Grid": False,
-        "Snap": False,
-        "IgnoreFoW": False,
-        "MeasureMovement": False,
-        "DragSelectable": False,
-        "Autoraise": False,
-        "Sticky": False,
-        "Tooltip": False,
-        "GridProjection": False,
-        "HideWhenFaceDown": False,
-        "Hands": False,
-        "LuaScript": get_control_board_lua_script(),
-        "LuaScriptState": "",
-        "XmlUI": ""
-    }
-    return [bar_bg, btn_anchor]
+    """Возвращает экранный XML UI интерфейс для кнопок управления тир-листом в Tabletop Simulator."""
+    return '''<Panel id="TierControlPanel" rectAlignment="LowerCenter" width="1360" height="65" offsetXY="0 15" color="#121622F2" raycastTarget="false">
+    <Button id="uiBtnTier_S" rectAlignment="MiddleLeft" offsetXY="20 0" width="82" height="46" color="#FF3C64" onClick="btnTier_S" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true">S</Button>
+    <Button id="uiBtnTier_Ap" rectAlignment="MiddleLeft" offsetXY="110 0" width="82" height="46" color="#FF6932" onClick="btnTier_Ap" fontSize="20" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true">A+</Button>
+    <Button id="uiBtnTier_A" rectAlignment="MiddleLeft" offsetXY="200 0" width="82" height="46" color="#FFA028" onClick="btnTier_A" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true">A</Button>
+    <Button id="uiBtnTier_Bp" rectAlignment="MiddleLeft" offsetXY="290 0" width="82" height="46" color="#F5D232" onClick="btnTier_Bp" fontSize="20" fontStyle="Bold" textColor="#1E1E1E" raycastTarget="true">B+</Button>
+    <Button id="uiBtnTier_B" rectAlignment="MiddleLeft" offsetXY="380 0" width="82" height="46" color="#A0D23C" onClick="btnTier_B" fontSize="22" fontStyle="Bold" textColor="#1E1E1E" raycastTarget="true">B</Button>
+    <Button id="uiBtnTier_Cp" rectAlignment="MiddleLeft" offsetXY="470 0" width="82" height="46" color="#14C8C8" onClick="btnTier_Cp" fontSize="20" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true">C+</Button>
+    <Button id="uiBtnTier_C" rectAlignment="MiddleLeft" offsetXY="560 0" width="82" height="46" color="#5A6ED2" onClick="btnTier_C" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true">C</Button>
+    <Button id="uiBtnSFW" rectAlignment="MiddleLeft" offsetXY="666 0" width="120" height="46" color="#C0392B" onClick="btnSFW" fontSize="16" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true">✕ SFW</Button>
+    <Button id="uiBtnAI" rectAlignment="MiddleLeft" offsetXY="794 0" width="110" height="46" color="#8E44AD" onClick="btnAI" fontSize="16" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true">✦ AI</Button>
+    <Button id="uiBtnZoomIn" rectAlignment="MiddleLeft" offsetXY="926 0" width="48" height="46" color="#34495E" onClick="btnZoomIn" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true">+</Button>
+    <Button id="uiBtnZoomReset" rectAlignment="MiddleLeft" offsetXY="982 0" width="54" height="46" color="#2C3E50" onClick="btnZoomReset" fontSize="15" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true">1:1</Button>
+    <Button id="uiBtnZoomOut" rectAlignment="MiddleLeft" offsetXY="1044 0" width="48" height="46" color="#34495E" onClick="btnZoomOut" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true">-</Button>
+    <Button id="uiBtnDraw" rectAlignment="MiddleLeft" offsetXY="1116 0" width="224" height="46" color="#D4AC0D" onClick="btnDraw" fontSize="17" fontStyle="Bold" textColor="#1A1A1A" raycastTarget="true">ВЗЯТЬ КАРТУ</Button>
+</Panel>'''
 
 
 def get_tier_table_lua_script() -> str:
@@ -2562,7 +2458,7 @@ class DeckGenerator:
                 },
                 "DecalPallet": [],
                 "VectorLines": [],
-                "ObjectStates": [deck_object] + create_default_hand_triggers() + create_default_control_board()
+                "ObjectStates": [deck_object] + create_default_hand_triggers() + create_default_scripting_triggers()
             }
         else:
             tts_save_data = {
