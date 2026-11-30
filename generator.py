@@ -372,28 +372,20 @@ def create_default_scripting_triggers() -> list[dict]:
 
 def get_tier_table_xml_ui() -> str:
     """Возвращает экранный XML UI интерфейс для кнопок управления тир-листом в Tabletop Simulator."""
-    return '''<Panel id="TierControlPanel" rectAlignment="LowerCenter" width="1360" height="65" offsetXY="0 15">
-    <Image color="#121622F2" raycastTarget="false" />
-    <TableLayout columnWidths="82 82 82 82 82 82 82 12 120 110 8 48 54 48 12 215" cellSpacing="8" cellBackgroundColor="transparent" cellBackgroundImage="" autoCalculateHeight="false" height="46" rectAlignment="MiddleCenter">
-        <Row preferredHeight="46">
-            <Cell><Button color="#FF3C64" onClick="btnTier_S" fontSize="22" fontStyle="Bold" textColor="#FFFFFF">S</Button></Cell>
-            <Cell><Button color="#FF6932" onClick="btnTier_Ap" fontSize="20" fontStyle="Bold" textColor="#FFFFFF">A+</Button></Cell>
-            <Cell><Button color="#FFA028" onClick="btnTier_A" fontSize="22" fontStyle="Bold" textColor="#FFFFFF">A</Button></Cell>
-            <Cell><Button color="#F5D232" onClick="btnTier_Bp" fontSize="20" fontStyle="Bold" textColor="#1E1E1E">B+</Button></Cell>
-            <Cell><Button color="#A0D23C" onClick="btnTier_B" fontSize="22" fontStyle="Bold" textColor="#1E1E1E">B</Button></Cell>
-            <Cell><Button color="#14C8C8" onClick="btnTier_Cp" fontSize="20" fontStyle="Bold" textColor="#FFFFFF">C+</Button></Cell>
-            <Cell><Button color="#5A6ED2" onClick="btnTier_C" fontSize="22" fontStyle="Bold" textColor="#FFFFFF">C</Button></Cell>
-            <Cell />
-            <Cell><Button color="#C0392B" onClick="btnSFW" fontSize="16" fontStyle="Bold" textColor="#FFFFFF">✕ SFW</Button></Cell>
-            <Cell><Button color="#8E44AD" onClick="btnAI" fontSize="16" fontStyle="Bold" textColor="#FFFFFF">✦ AI</Button></Cell>
-            <Cell />
-            <Cell><Button color="#34495E" onClick="btnZoomIn" fontSize="22" fontStyle="Bold" textColor="#FFFFFF">+</Button></Cell>
-            <Cell><Button color="#2C3E50" onClick="btnZoomReset" fontSize="15" fontStyle="Bold" textColor="#FFFFFF">1:1</Button></Cell>
-            <Cell><Button color="#34495E" onClick="btnZoomOut" fontSize="22" fontStyle="Bold" textColor="#FFFFFF">-</Button></Cell>
-            <Cell />
-            <Cell><Button color="#D4AC0D" onClick="btnDraw" fontSize="17" fontStyle="Bold" textColor="#1A1A1A">ВЗЯТЬ КАРТУ</Button></Cell>
-        </Row>
-    </TableLayout>
+    return '''<Panel id="TierControlPanel" rectAlignment="LowerCenter" width="1360" height="65" offsetXY="0 15" color="#121622F2" raycastTarget="false">
+    <Button id="uiBtnTier_S" rectAlignment="MiddleLeft" offsetXY="20 0" width="82" height="46" color="#FF3C64" onClick="btnTier_S" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true" interactable="true">S</Button>
+    <Button id="uiBtnTier_Ap" rectAlignment="MiddleLeft" offsetXY="110 0" width="82" height="46" color="#FF6932" onClick="btnTier_Ap" fontSize="20" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true" interactable="true">A+</Button>
+    <Button id="uiBtnTier_A" rectAlignment="MiddleLeft" offsetXY="200 0" width="82" height="46" color="#FFA028" onClick="btnTier_A" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true" interactable="true">A</Button>
+    <Button id="uiBtnTier_Bp" rectAlignment="MiddleLeft" offsetXY="290 0" width="82" height="46" color="#F5D232" onClick="btnTier_Bp" fontSize="20" fontStyle="Bold" textColor="#1E1E1E" raycastTarget="true" interactable="true">B+</Button>
+    <Button id="uiBtnTier_B" rectAlignment="MiddleLeft" offsetXY="380 0" width="82" height="46" color="#A0D23C" onClick="btnTier_B" fontSize="22" fontStyle="Bold" textColor="#1E1E1E" raycastTarget="true" interactable="true">B</Button>
+    <Button id="uiBtnTier_Cp" rectAlignment="MiddleLeft" offsetXY="470 0" width="82" height="46" color="#14C8C8" onClick="btnTier_Cp" fontSize="20" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true" interactable="true">C+</Button>
+    <Button id="uiBtnTier_C" rectAlignment="MiddleLeft" offsetXY="560 0" width="82" height="46" color="#5A6ED2" onClick="btnTier_C" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true" interactable="true">C</Button>
+    <Button id="uiBtnSFW" rectAlignment="MiddleLeft" offsetXY="666 0" width="120" height="46" color="#C0392B" onClick="btnSFW" fontSize="16" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true" interactable="true">✕ SFW</Button>
+    <Button id="uiBtnAI" rectAlignment="MiddleLeft" offsetXY="794 0" width="110" height="46" color="#8E44AD" onClick="btnAI" fontSize="16" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true" interactable="true">✦ AI</Button>
+    <Button id="uiBtnZoomIn" rectAlignment="MiddleLeft" offsetXY="926 0" width="48" height="46" color="#34495E" onClick="btnZoomIn" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true" interactable="true">+</Button>
+    <Button id="uiBtnZoomReset" rectAlignment="MiddleLeft" offsetXY="982 0" width="54" height="46" color="#2C3E50" onClick="btnZoomReset" fontSize="15" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true" interactable="true">1:1</Button>
+    <Button id="uiBtnZoomOut" rectAlignment="MiddleLeft" offsetXY="1044 0" width="48" height="46" color="#34495E" onClick="btnZoomOut" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true" interactable="true">-</Button>
+    <Button id="uiBtnDraw" rectAlignment="MiddleLeft" offsetXY="1116 0" width="224" height="46" color="#D4AC0D" onClick="btnDraw" fontSize="17" fontStyle="Bold" textColor="#1A1A1A" raycastTarget="true" interactable="true">ВЗЯТЬ КАРТУ</Button>
 </Panel>'''
 
 
