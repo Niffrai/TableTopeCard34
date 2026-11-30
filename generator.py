@@ -267,12 +267,12 @@ def sync_deck_assets_to_mod_cache(assets_dir: Path, stable_id: str, mods_images_
 def create_default_hand_triggers() -> list[dict]:
     """Создает 6 цветовых зон (HandTrigger) по внешним деревянным краям стола, не перекрывая сетку Tier List."""
     seats = [
-        ("White",  "hndwht", -26.0, -32.0, 0.0),
-        ("Red",    "hndred",   0.0, -32.0, 0.0),
-        ("Blue",   "hndblu",  26.0, -32.0, 0.0),
-        ("Green",  "hndgrn",  26.0,  32.0, 180.0),
-        ("Yellow", "hndylw",   0.0,  32.0, 180.0),
-        ("Purple", "hndprp", -26.0,  32.0, 180.0),
+        ("White",  "b00001", -26.0, -32.0, 0.0),
+        ("Red",    "b00002",   0.0, -32.0, 0.0),
+        ("Blue",   "b00003",  26.0, -32.0, 0.0),
+        ("Green",  "b00004",  26.0,  32.0, 180.0),
+        ("Yellow", "b00005",   0.0,  32.0, 180.0),
+        ("Purple", "b00006", -26.0,  32.0, 180.0),
     ]
     triggers = []
     for color_name, guid, px, pz, ry in seats:
@@ -566,7 +566,7 @@ end
 
 function onLoad(saved_data)
     Wait.frames(function()
-        pcall(function()
+        local ok, err = pcall(function()
             deck_zone = getObjectFromGUID(DECK_ZONE_GUID)
             draw_zone = getObjectFromGUID(DRAW_ZONE_GUID)
             ai_zone   = getObjectFromGUID(AI_ZONE_GUID)
@@ -578,8 +578,17 @@ function onLoad(saved_data)
                     applyCardPhysics(o)
                 end
             end
+
+            -- Перепривязываем XML UI для корректной работы кнопок в мультиплеере (Unity 6)
+            local xml = UI.getXml()
+            if xml and xml ~= "" then
+                UI.setXml(xml)
+            end
         end)
-    end, 2)
+        if not ok then
+            print("[TableTopCard34] Ошибка инициализации скрипта: " .. tostring(err))
+        end
+    end, 20)
 end
 
 function onSave()
@@ -619,11 +628,14 @@ end
 
 local function resolvePlayerColor(arg1, arg2)
     local c = nil
-    if type(arg1) == "userdata" and arg1.color then
-        c = arg1.color
-    elseif type(arg2) == "string" and arg2 ~= "" then
+    if type(arg1) == "userdata" or type(arg1) == "table" then
+        local ok, col = pcall(function() return arg1.color end)
+        if ok and type(col) == "string" and col ~= "" then
+            c = col
+        end
+    elseif type(arg2) == "string" and arg2 ~= "" and not tonumber(arg2) then
         c = arg2
-    elseif type(arg1) == "string" and arg1 ~= "" then
+    elseif type(arg1) == "string" and arg1 ~= "" and not tonumber(arg1) then
         c = arg1
     end
     if not c or c == "Grey" or c == "Black" then
@@ -2283,6 +2295,7 @@ class DeckGenerator:
                 card_id = sheet_idx * 100 + c_in_sheet
                 deck_ids.append(card_id)
                 contained_objects.append({
+                    "GUID": f"{0xc00000 + card_counter:06x}",
                     "Name": "Card",
                     "Transform": {
                         "posX": 35.0, "posY": 1.5, "posZ": 13.5,
@@ -2293,11 +2306,15 @@ class DeckGenerator:
                     "CardID": card_id,
                     "CustomDeck": {
                         str(sheet_idx): custom_deck_map[str(sheet_idx)]
-                    }
+                    },
+                    "LuaScript": "",
+                    "LuaScriptState": "",
+                    "XmlUI": ""
                 })
 
         # Колода появляется прямо в верхней зоне "MAIN DECK" на тир-столе (posX: 35.0, posZ: 13.5)
         deck_object = {
+            "GUID": "d00001",
             "Name": "DeckCustom",
             "Transform": {
                 "posX": 35.0,
@@ -2312,9 +2329,25 @@ class DeckGenerator:
             },
             "Nickname": deck_title,
             "Description": f"Колода из {card_counter} карт ({len(sheets)} листов).",
+            "Locked": False,
+            "Grid": True,
+            "Snap": True,
+            "IgnoreFoW": False,
+            "MeasureMovement": False,
+            "DragSelectable": True,
+            "Autoraise": True,
+            "Sticky": True,
+            "Tooltip": True,
+            "GridProjection": False,
+            "HideWhenFaceDown": True,
+            "Hands": False,
+            "SidewaysCard": False,
             "DeckIDs": deck_ids,
             "CustomDeck": custom_deck_map,
-            "ContainedObjects": contained_objects
+            "ContainedObjects": contained_objects,
+            "LuaScript": "",
+            "LuaScriptState": "",
+            "XmlUI": ""
         }
 
         if is_saved_game:

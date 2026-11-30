@@ -619,13 +619,16 @@ def ensure_game_hand_triggers(data: dict) -> bool:
 
     # 1. Проверяем зоны игроков (HandTrigger)
     existing_hand_triggers = [o for o in objs if isinstance(o, dict) and o.get("Name") == "HandTrigger"]
-    default_hand_guids = {"hndwht", "hndred", "hndblu", "hndgrn", "hndylw", "hndprp"}
-    needs_hand_reposition = not existing_hand_triggers or any(
-        t.get("GUID") in default_hand_guids and abs(t.get("Transform", {}).get("posZ", 0)) < 25.0
+    legacy_hand_guids = {"hndwht", "hndred", "hndblu", "hndgrn", "hndylw", "hndprp"}
+    valid_hand_guids = {"b00001", "b00002", "b00003", "b00004", "b00005", "b00006"}
+    all_hand_guids = legacy_hand_guids | valid_hand_guids
+    has_valid_hand_triggers = len([t for t in existing_hand_triggers if t.get("GUID") in valid_hand_guids]) == 6
+    needs_hand_reposition = not has_valid_hand_triggers or any(
+        t.get("GUID") in all_hand_guids and abs(t.get("Transform", {}).get("posZ", 0)) < 25.0
         for t in existing_hand_triggers
     )
     if needs_hand_reposition:
-        objs[:] = [o for o in objs if not (isinstance(o, dict) and o.get("Name") == "HandTrigger" and o.get("GUID") in default_hand_guids)]
+        objs[:] = [o for o in objs if not (isinstance(o, dict) and o.get("Name") == "HandTrigger" and o.get("GUID") in all_hand_guids)]
         data.setdefault("Hands", {
             "Enable": True,
             "DisableUnused": False,
@@ -678,20 +681,40 @@ def ensure_game_hand_triggers(data: dict) -> bool:
         }
         changed = True
 
-    # 5. Проверяем позицию и масштаб колоды: сдвигаем в MAIN DECK (posX: 35.0, posZ: 13.5) и масштаб 0.58
-    for obj in objs:
+    # 5. Проверяем позицию, масштаб и валидные hex GUID у колоды и карт
+    card_guid_idx = 1
+    for deck_idx, obj in enumerate(objs, start=1):
         if isinstance(obj, dict) and obj.get("Name") in ("DeckCustom", "Card"):
+            if not obj.get("GUID") or not all(ch in "0123456789abcdefABCDEF" for ch in str(obj.get("GUID"))):
+                obj["GUID"] = f"{0xd00000 + deck_idx:06x}"
+                changed = True
+            for k_str in ("LuaScript", "LuaScriptState", "XmlUI"):
+                if k_str not in obj:
+                    obj[k_str] = ""
+                    changed = True
             tr = obj.get("Transform", {})
             if tr.get("scaleX", 1.0) > 0.65 or tr.get("scaleX", 1.0) < 0.50:
                 tr["scaleX"] = 0.58
                 tr["scaleZ"] = 0.58
                 changed = True
             if obj.get("Name") == "DeckCustom":
+                for flag_k, flag_v in (("Locked", False), ("Grid", True), ("Snap", True), ("IgnoreFoW", False), ("MeasureMovement", False), ("DragSelectable", True), ("Autoraise", True), ("Sticky", True), ("Tooltip", True), ("GridProjection", False), ("HideWhenFaceDown", True), ("Hands", False), ("SidewaysCard", False)):
+                    if flag_k not in obj:
+                        obj[flag_k] = flag_v
+                        changed = True
                 if abs(tr.get("posX", 0) - 35.0) > 1.0 or abs(tr.get("posZ", 0) - 13.5) > 1.0:
                     tr["posX"] = 35.0
                     tr["posZ"] = 13.5
                     changed = True
                 for cobj in obj.get("ContainedObjects", []):
+                    if not cobj.get("GUID") or not all(ch in "0123456789abcdefABCDEF" for ch in str(cobj.get("GUID"))):
+                        cobj["GUID"] = f"{0xc00000 + card_guid_idx:06x}"
+                        changed = True
+                    card_guid_idx += 1
+                    for k_str in ("LuaScript", "LuaScriptState", "XmlUI"):
+                        if k_str not in cobj:
+                            cobj[k_str] = ""
+                            changed = True
                     ctr = cobj.get("Transform", {})
                     if ctr.get("scaleX", 1.0) > 0.65 or ctr.get("scaleX", 1.0) < 0.50:
                         ctr["scaleX"] = 0.58
