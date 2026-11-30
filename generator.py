@@ -264,6 +264,28 @@ def sync_deck_assets_to_mod_cache(assets_dir: Path, stable_id: str, mods_images_
     return sync_files_to_mod_cache(file_map, stable_id, mods_images_dir)
 
 
+def get_default_tab_states() -> dict:
+    """Возвращает стандартную структуру вкладок блокнота (TabStates) Tabletop Simulator."""
+    tabs = [
+        ("0", "Rules",  "Grey",   {"r": 0.5,   "g": 0.5,   "b": 0.5}),
+        ("1", "White",  "White",  {"r": 1.0,   "g": 1.0,   "b": 1.0}),
+        ("2", "Brown",  "Brown",  {"r": 0.443, "g": 0.231, "b": 0.09}),
+        ("3", "Red",    "Red",    {"r": 0.856, "g": 0.1,   "b": 0.094}),
+        ("4", "Orange", "Orange", {"r": 0.956, "g": 0.392, "b": 0.113}),
+        ("5", "Yellow", "Yellow", {"r": 0.905, "g": 0.898, "b": 0.172}),
+        ("6", "Green",  "Green",  {"r": 0.192, "g": 0.701, "b": 0.168}),
+        ("7", "Blue",   "Blue",   {"r": 0.118, "g": 0.53,  "b": 1.0}),
+        ("8", "Teal",   "Teal",   {"r": 0.129, "g": 0.694, "b": 0.607}),
+        ("9", "Purple", "Purple", {"r": 0.627, "g": 0.125, "b": 0.941}),
+        ("10", "Pink",  "Pink",   {"r": 0.96,  "g": 0.439, "b": 0.807}),
+        ("11", "Black", "Black",  {"r": 0.25,  "g": 0.25,  "b": 0.25}),
+    ]
+    return {
+        k: {"title": title, "body": "", "color": color, "visibleColor": vc, "id": int(k)}
+        for k, title, color, vc in tabs
+    }
+
+
 def create_default_hand_triggers() -> list[dict]:
     """Создает 6 цветовых зон (HandTrigger) по внешним деревянным краям стола, не перекрывая сетку Tier List."""
     seats = [
@@ -571,16 +593,12 @@ function onLoad(saved_data)
                 end
             end
 
-            -- Перепривязываем XML UI для корректной работы кнопок в мультиплеере (Unity 6)
-            local xml = UI.getXml()
-            if xml and xml ~= "" then
-                UI.setXml(xml)
-            end
+            -- Инициализация завершена
         end)
         if not ok then
             print("[TableTopCard34] Ошибка инициализации скрипта: " .. tostring(err))
         end
-    end, 20)
+    end, 15)
 end
 
 function onSave()
@@ -2295,7 +2313,26 @@ class DeckGenerator:
                         "scaleX": 0.58, "scaleY": 1.0, "scaleZ": 0.58
                     },
                     "Nickname": f"Card {card_counter}",
+                    "Description": "",
+                    "GMNotes": "",
+                    "AltLookAngle": {"x": 0.0, "y": 0.0, "z": 0.0},
+                    "ColorDiffuse": {"r": 0.713235259, "g": 0.713235259, "b": 0.713235259},
+                    "LayoutGroupSortIndex": 0,
+                    "Value": 0,
+                    "Locked": False,
+                    "Grid": True,
+                    "Snap": True,
+                    "IgnoreFoW": False,
+                    "MeasureMovement": False,
+                    "DragSelectable": True,
+                    "Autoraise": True,
+                    "Sticky": True,
+                    "Tooltip": True,
+                    "GridProjection": False,
+                    "HideWhenFaceDown": True,
+                    "Hands": True,
                     "CardID": card_id,
+                    "SidewaysCard": False,
                     "CustomDeck": {
                         str(sheet_idx): custom_deck_map[str(sheet_idx)]
                     },
@@ -2321,6 +2358,11 @@ class DeckGenerator:
             },
             "Nickname": deck_title,
             "Description": f"Колода из {card_counter} карт ({len(sheets)} листов).",
+            "GMNotes": "",
+            "AltLookAngle": {"x": 0.0, "y": 0.0, "z": 0.0},
+            "ColorDiffuse": {"r": 0.713235259, "g": 0.713235259, "b": 0.713235259},
+            "LayoutGroupSortIndex": 0,
+            "Value": 0,
             "Locked": False,
             "Grid": True,
             "Snap": True,
@@ -2363,7 +2405,7 @@ class DeckGenerator:
                 "SkyURL": sky_url or "",
                 "Note": f"Колода: {deck_title} ({card_counter} карт). Сгенерировано в Tabletop Simulator Deck Builder.",
                 "Rules": "Разложите карточки по тирам: S, A+, A, B+, B, C+, C!",
-                "TabStates": {},
+                "TabStates": get_default_tab_states(),
                 "LuaScript": get_tier_table_lua_script(),
                 "LuaScriptState": "",
                 "XmlUI": get_tier_table_xml_ui(),
@@ -2396,9 +2438,20 @@ class DeckGenerator:
                 "Hands": {
                     "Enable": True,
                     "DisableUnused": False,
-                    "Hiding": 0,
-                    "HandStates": []
+                    "Hiding": 0
                 },
+                "ComponentTags": {"labels": []},
+                "Turns": {
+                    "Enable": False,
+                    "Type": 0,
+                    "TurnOrder": [],
+                    "Reverse": False,
+                    "SkipEmpty": False,
+                    "DisableInteractions": False,
+                    "PassTurns": True,
+                    "TurnColor": ""
+                },
+                "DecalPallet": [],
                 "ObjectStates": [deck_object] + create_default_hand_triggers() + create_default_scripting_triggers()
             }
         else:

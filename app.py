@@ -26,7 +26,7 @@ from generator import (
     get_deck_stable_id, sync_deck_assets_to_mod_cache, sync_files_to_mod_cache,
     natural_sheet_sort_key, detect_sheet_geometry, create_save_thumbnail,
     create_default_hand_triggers, create_default_scripting_triggers,
-    get_tier_table_lua_script, get_tier_table_xml_ui
+    get_tier_table_lua_script, get_tier_table_xml_ui, get_default_tab_states
 )
 
 PORT = 5000
@@ -629,13 +629,41 @@ def ensure_game_hand_triggers(data: dict) -> bool:
     )
     if needs_hand_reposition:
         objs[:] = [o for o in objs if not (isinstance(o, dict) and o.get("Name") == "HandTrigger" and o.get("GUID") in all_hand_guids)]
-        data.setdefault("Hands", {
+        objs.extend(create_default_hand_triggers())
+        changed = True
+
+    hands_cfg = data.get("Hands")
+    if not isinstance(hands_cfg, dict) or "HandStates" in hands_cfg:
+        data["Hands"] = {
             "Enable": True,
             "DisableUnused": False,
-            "Hiding": 0,
-            "HandStates": []
-        })
-        objs.extend(create_default_hand_triggers())
+            "Hiding": 0
+        }
+        changed = True
+
+    if not data.get("TabStates"):
+        data["TabStates"] = get_default_tab_states()
+        changed = True
+
+    if "ComponentTags" not in data:
+        data["ComponentTags"] = {"labels": []}
+        changed = True
+
+    if "Turns" not in data:
+        data["Turns"] = {
+            "Enable": False,
+            "Type": 0,
+            "TurnOrder": [],
+            "Reverse": False,
+            "SkipEmpty": False,
+            "DisableInteractions": False,
+            "PassTurns": True,
+            "TurnColor": ""
+        }
+        changed = True
+
+    if "DecalPallet" not in data:
+        data["DecalPallet"] = []
         changed = True
 
     # 2. Проверяем триггеры колод (ScriptingTrigger)
@@ -698,9 +726,17 @@ def ensure_game_hand_triggers(data: dict) -> bool:
                 tr["scaleZ"] = 0.58
                 changed = True
             if obj.get("Name") == "DeckCustom":
-                for flag_k, flag_v in (("Locked", False), ("Grid", True), ("Snap", True), ("IgnoreFoW", False), ("MeasureMovement", False), ("DragSelectable", True), ("Autoraise", True), ("Sticky", True), ("Tooltip", True), ("GridProjection", False), ("HideWhenFaceDown", True), ("Hands", False), ("SidewaysCard", False)):
-                    if flag_k not in obj:
-                        obj[flag_k] = flag_v
+                for k_extra, v_extra in (
+                    ("Description", ""), ("GMNotes", ""), ("AltLookAngle", {"x": 0.0, "y": 0.0, "z": 0.0}),
+                    ("ColorDiffuse", {"r": 0.713235259, "g": 0.713235259, "b": 0.713235259}),
+                    ("LayoutGroupSortIndex", 0), ("Value", 0),
+                    ("Locked", False), ("Grid", True), ("Snap", True), ("IgnoreFoW", False),
+                    ("MeasureMovement", False), ("DragSelectable", True), ("Autoraise", True),
+                    ("Sticky", True), ("Tooltip", True), ("GridProjection", False),
+                    ("HideWhenFaceDown", True), ("Hands", False), ("SidewaysCard", False)
+                ):
+                    if k_extra not in obj:
+                        obj[k_extra] = v_extra
                         changed = True
                 if abs(tr.get("posX", 0) - 35.0) > 1.0 or abs(tr.get("posZ", 0) - 13.5) > 1.0:
                     tr["posX"] = 35.0
@@ -714,6 +750,18 @@ def ensure_game_hand_triggers(data: dict) -> bool:
                     for k_str in ("LuaScript", "LuaScriptState", "XmlUI"):
                         if k_str not in cobj:
                             cobj[k_str] = ""
+                            changed = True
+                    for ck_extra, cv_extra in (
+                        ("Description", ""), ("GMNotes", ""), ("AltLookAngle", {"x": 0.0, "y": 0.0, "z": 0.0}),
+                        ("ColorDiffuse", {"r": 0.713235259, "g": 0.713235259, "b": 0.713235259}),
+                        ("LayoutGroupSortIndex", 0), ("Value", 0),
+                        ("Locked", False), ("Grid", True), ("Snap", True), ("IgnoreFoW", False),
+                        ("MeasureMovement", False), ("DragSelectable", True), ("Autoraise", True),
+                        ("Sticky", True), ("Tooltip", True), ("GridProjection", False),
+                        ("HideWhenFaceDown", True), ("Hands", True), ("SidewaysCard", False)
+                    ):
+                        if ck_extra not in cobj:
+                            cobj[ck_extra] = cv_extra
                             changed = True
                     ctr = cobj.get("Transform", {})
                     if ctr.get("scaleX", 1.0) > 0.65 or ctr.get("scaleX", 1.0) < 0.50:
