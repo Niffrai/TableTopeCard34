@@ -1436,6 +1436,7 @@ class DeckGenerator:
                 body = str(he)
             return body, he.code
         except Exception as e:
+            self.last_api_network_error = str(e)
             return str(e), 500
 
     def _http_download_bytes(self, url: str) -> bytes:
@@ -1943,6 +1944,7 @@ class DeckGenerator:
         seen_content_md5s = set()
         seen_visual_hashes = []
 
+        self.last_api_network_error = ""
         pools_by_target = []
         for char, art, target_count in generation_targets:
             if self.should_stop:
@@ -1972,6 +1974,10 @@ class DeckGenerator:
         total_candidates_collected = sum(len(p[3]) for p in pools_by_target)
         if total_candidates_collected == 0:
             self.is_running = False
+            if getattr(self, "last_api_network_error", ""):
+                err_msg = "Соединение с сайтом не позволяет скачать фотографии. Попробуйте использовать VPN и повторите попытку."
+                report(err_msg, 0)
+                return {"success": False, "error": err_msg, "details": self.last_api_network_error}
             report("Не удалось найти изображения по заданным критериям.", 0)
             return {"success": False, "error": "Изображения не найдены"}
 
@@ -1980,6 +1986,8 @@ class DeckGenerator:
         processed_cards: list[Image.Image] = []
         duplicate_count = 0
         empty_center_skipped = 0
+        download_network_errors = 0
+        last_network_error = ""
 
         photos_dir = os.path.join(self.output_dir, "photos")
         os.makedirs(photos_dir, exist_ok=True)
@@ -2013,6 +2021,11 @@ class DeckGenerator:
                     "raw_img": r_img,
                     "v_hash": dh
                 }
+            except (urllib.error.URLError, TimeoutError, OSError) as net_err:
+                nonlocal download_network_errors, last_network_error
+                download_network_errors += 1
+                last_network_error = str(net_err)
+                return None
             except Exception:
                 return None
 
@@ -2166,6 +2179,12 @@ class DeckGenerator:
 
         if not processed_cards:
             self.is_running = False
+            if download_network_errors > 0:
+                return {
+                    "success": False,
+                    "error": "Соединение с сайтом не позволяет скачать фотографии. Попробуйте использовать VPN и повторите попытку.",
+                    "details": f"Сетевых ошибок при скачивании: {download_network_errors}. Последняя ошибка: {last_network_error}"
+                }
             return {"success": False, "error": "Не удалось загрузить ни одного уникального изображения"}
 
         # Запоминаем новые карты в историю

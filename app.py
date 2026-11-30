@@ -296,13 +296,13 @@ def generation_worker(params: dict):
             app_state["error"] = res.get("error", "Произошла неизвестная ошибка")
             app_state["status_message"] = f"Ошибка: {app_state['error']}"
             append_log(f"Ошибка: {app_state['error']}")
-            write_error_log("Генерация колоды", app_state["error"], res.get("details", ""), context=payload)
+            write_error_log("Генерация колоды", app_state["error"], res.get("details", ""), context=params)
 
     except Exception as exc:
         app_state["error"] = str(exc)
         app_state["status_message"] = f"Ошибка генерации: {exc}"
         append_log(f"Критическая ошибка: {exc}")
-        write_error_log("Генерация (Исключение)", str(exc), traceback.format_exc(), context=payload)
+        write_error_log("Генерация (Исключение)", str(exc), traceback.format_exc(), context=params)
     finally:
         app_state["is_running"] = False
 
