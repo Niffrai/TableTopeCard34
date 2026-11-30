@@ -324,10 +324,10 @@ def create_default_hand_triggers() -> list[dict]:
             "Snap": True,
             "IgnoreFoW": False,
             "MeasureMovement": False,
-            "DragSelectable": True,
-            "Autoraise": True,
-            "Sticky": True,
-            "Tooltip": True,
+            "DragSelectable": False,
+            "Autoraise": False,
+            "Sticky": False,
+            "Tooltip": False,
             "GridProjection": False,
             "HideWhenFaceDown": False,
             "Hands": False,
@@ -394,274 +394,114 @@ def create_default_scripting_triggers() -> list[dict]:
 
 def get_tier_table_xml_ui() -> str:
     """Возвращает экранный XML UI интерфейс для кнопок управления тир-листом в Tabletop Simulator."""
-    return '''<Panel id="TierControlPanel" rectAlignment="LowerCenter" width="1360" height="65" offsetXY="0 15" color="#121622F2" raycastTarget="false">
-    <Button id="uiBtnTier_S" rectAlignment="MiddleLeft" offsetXY="20 0" width="82" height="46" color="#FF3C64" onClick="btnTier_S" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true">S</Button>
-    <Button id="uiBtnTier_Ap" rectAlignment="MiddleLeft" offsetXY="110 0" width="82" height="46" color="#FF6932" onClick="btnTier_Ap" fontSize="20" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true">A+</Button>
-    <Button id="uiBtnTier_A" rectAlignment="MiddleLeft" offsetXY="200 0" width="82" height="46" color="#FFA028" onClick="btnTier_A" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true">A</Button>
-    <Button id="uiBtnTier_Bp" rectAlignment="MiddleLeft" offsetXY="290 0" width="82" height="46" color="#F5D232" onClick="btnTier_Bp" fontSize="20" fontStyle="Bold" textColor="#1E1E1E" raycastTarget="true">B+</Button>
-    <Button id="uiBtnTier_B" rectAlignment="MiddleLeft" offsetXY="380 0" width="82" height="46" color="#A0D23C" onClick="btnTier_B" fontSize="22" fontStyle="Bold" textColor="#1E1E1E" raycastTarget="true">B</Button>
-    <Button id="uiBtnTier_Cp" rectAlignment="MiddleLeft" offsetXY="470 0" width="82" height="46" color="#14C8C8" onClick="btnTier_Cp" fontSize="20" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true">C+</Button>
-    <Button id="uiBtnTier_C" rectAlignment="MiddleLeft" offsetXY="560 0" width="82" height="46" color="#5A6ED2" onClick="btnTier_C" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true">C</Button>
-    <Button id="uiBtnSFW" rectAlignment="MiddleLeft" offsetXY="666 0" width="120" height="46" color="#C0392B" onClick="btnSFW" fontSize="16" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true">✕ SFW</Button>
-    <Button id="uiBtnAI" rectAlignment="MiddleLeft" offsetXY="794 0" width="110" height="46" color="#8E44AD" onClick="btnAI" fontSize="16" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true">✦ AI</Button>
-    <Button id="uiBtnZoomIn" rectAlignment="MiddleLeft" offsetXY="926 0" width="48" height="46" color="#34495E" onClick="btnZoomIn" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true">+</Button>
-    <Button id="uiBtnZoomReset" rectAlignment="MiddleLeft" offsetXY="982 0" width="54" height="46" color="#2C3E50" onClick="btnZoomReset" fontSize="15" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true">1:1</Button>
-    <Button id="uiBtnZoomOut" rectAlignment="MiddleLeft" offsetXY="1044 0" width="48" height="46" color="#34495E" onClick="btnZoomOut" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" raycastTarget="true">-</Button>
-    <Button id="uiBtnDraw" rectAlignment="MiddleLeft" offsetXY="1116 0" width="224" height="46" color="#D4AC0D" onClick="btnDraw" fontSize="17" fontStyle="Bold" textColor="#1A1A1A" raycastTarget="true">ВЗЯТЬ КАРТУ</Button>
+    return '''<Panel id="TierControlPanel" rectAlignment="UpperCenter" width="1360" height="66" offsetXY="0 -15" color="#121622F2" raycastTarget="false" active="true">
+    <Button id="uiBtnTier_S" rectAlignment="MiddleLeft" offsetXY="20 0" width="82" height="46" color="#FF3C64" onClick="btnTier_S" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" interactable="true" tooltip="Тир S">S</Button>
+    <Button id="uiBtnTier_Ap" rectAlignment="MiddleLeft" offsetXY="110 0" width="82" height="46" color="#FF6932" onClick="btnTier_Ap" fontSize="20" fontStyle="Bold" textColor="#FFFFFF" interactable="true" tooltip="Тир A+">A+</Button>
+    <Button id="uiBtnTier_A" rectAlignment="MiddleLeft" offsetXY="200 0" width="82" height="46" color="#FFA028" onClick="btnTier_A" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" interactable="true" tooltip="Тир A">A</Button>
+    <Button id="uiBtnTier_Bp" rectAlignment="MiddleLeft" offsetXY="290 0" width="82" height="46" color="#F5D232" onClick="btnTier_Bp" fontSize="20" fontStyle="Bold" textColor="#1E1E1E" interactable="true" tooltip="Тир B+">B+</Button>
+    <Button id="uiBtnTier_B" rectAlignment="MiddleLeft" offsetXY="380 0" width="82" height="46" color="#A0D23C" onClick="btnTier_B" fontSize="22" fontStyle="Bold" textColor="#1E1E1E" interactable="true" tooltip="Тир B">B</Button>
+    <Button id="uiBtnTier_Cp" rectAlignment="MiddleLeft" offsetXY="470 0" width="82" height="46" color="#14C8C8" onClick="btnTier_Cp" fontSize="20" fontStyle="Bold" textColor="#FFFFFF" interactable="true" tooltip="Тир C+">C+</Button>
+    <Button id="uiBtnTier_C" rectAlignment="MiddleLeft" offsetXY="560 0" width="82" height="46" color="#5A6ED2" onClick="btnTier_C" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" interactable="true" tooltip="Тир C">C</Button>
+    <Button id="uiBtnSFW" rectAlignment="MiddleLeft" offsetXY="666 0" width="120" height="46" color="#C0392B" onClick="btnSFW" fontSize="16" fontStyle="Bold" textColor="#FFFFFF" interactable="true" tooltip="Уничтожить карту">✕ SFW</Button>
+    <Button id="uiBtnAI" rectAlignment="MiddleLeft" offsetXY="794 0" width="110" height="46" color="#8E44AD" onClick="btnAI" fontSize="16" fontStyle="Bold" textColor="#FFFFFF" interactable="true" tooltip="В колоду AI">✦ AI</Button>
+    <Button id="uiBtnZoomIn" rectAlignment="MiddleLeft" offsetXY="926 0" width="48" height="46" color="#34495E" onClick="btnZoomIn" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" interactable="true" tooltip="Увеличить">+</Button>
+    <Button id="uiBtnZoomReset" rectAlignment="MiddleLeft" offsetXY="982 0" width="54" height="46" color="#2C3E50" onClick="btnZoomReset" fontSize="15" fontStyle="Bold" textColor="#FFFFFF" interactable="true" tooltip="Сбросить масштаб">1:1</Button>
+    <Button id="uiBtnZoomOut" rectAlignment="MiddleLeft" offsetXY="1044 0" width="48" height="46" color="#34495E" onClick="btnZoomOut" fontSize="22" fontStyle="Bold" textColor="#FFFFFF" interactable="true" tooltip="Уменьшить">-</Button>
+    <Button id="uiBtnDraw" rectAlignment="MiddleLeft" offsetXY="1116 0" width="224" height="46" color="#D4AC0D" onClick="btnDraw" fontSize="17" fontStyle="Bold" textColor="#1A1A1A" interactable="true" tooltip="Взять следующую карту">ВЗЯТЬ КАРТУ</Button>
 </Panel>'''
 
 
 def get_tier_table_lua_script() -> str:
     """Возвращает полный текст встроенного скрипта автоматизации стола для Tabletop Simulator."""
     return '''-- Tabletop Simulator Tier List Automation Script
--- Generated by TableTopCard34
+-- Generated by TableTopCard34 (multiplayer-safe revision)
 
 local DECK_ZONE_GUID = "a00001"
 local DRAW_ZONE_GUID = "a00002"
 local AI_ZONE_GUID   = "a00003"
 
-local DRAW_POS = {35.0, 1.8, 0.0}
-local AI_POS   = {35.0, 2.0, -13.5}
-local DECK_POS = {35.0, 2.0, 13.5}
+local DRAW_POS   = {35.0, 1.8, 0.0}
+local AI_POS     = {35.0, 2.0, -13.5}
+local DECK_POS   = {35.0, 2.0, 13.5}
 local CARD_SCALE = {0.58, 1.0, 0.58}
 
 local TIERS = {
-    ["S"]  = { z =  19.50, color = {1.0,  0.24, 0.39} },
-    ["A+"] = { z =  12.82, color = {1.0,  0.41, 0.20} },
-    ["A"]  = { z =   6.14, color = {1.0,  0.63, 0.16} },
-    ["B+"] = { z =  -0.54, color = {0.96, 0.82, 0.20} },
-    ["B"]  = { z =  -7.22, color = {0.63, 0.82, 0.24} },
-    ["C+"] = { z = -13.90, color = {0.08, 0.78, 0.78} },
-    ["C"]  = { z = -20.58, color = {0.35, 0.43, 0.82} }
+    ["S"]  = { z =  19.50 },
+    ["A+"] = { z =  12.82 },
+    ["A"]  = { z =   6.14 },
+    ["B+"] = { z =  -0.54 },
+    ["B"]  = { z =  -7.22 },
+    ["C+"] = { z = -13.90 },
+    ["C"]  = { z = -20.58 }
 }
-
-local tier_cards = {
-    ["S"]  = {},
-    ["A+"] = {},
-    ["A"]  = {},
-    ["B+"] = {},
-    ["B"]  = {},
-    ["C+"] = {},
-    ["C"]  = {}
-}
+local TIER_ORDER = {"S", "A+", "A", "B+", "B", "C+", "C"}
 
 local MAX_COLS = 35
 local MAX_ROWS = 3
 local MAX_CAPACITY = MAX_COLS * MAX_ROWS
 
-local deck_zone = nil
-local draw_zone = nil
-local ai_zone   = nil
+-- ========== утилиты ==========
 
-local function applyCardPhysics(obj)
-    if not obj or obj.isDestroyed() then return end
-    pcall(function()
-        obj.mass = 1.4
-        obj.drag = 1.2
-        obj.angular_drag = 2.5
-        obj.bounciness = 0.0
-        obj.dynamic_friction = 0.75
-        obj.static_friction = 0.85
-    end)
+local function debugLog(msg)
+    local s = "[TableTopCard34] " .. tostring(msg)
+    printToAll(s, {0.75, 0.8, 1.0})
+    log(s)
 end
 
-function onObjectSpawn(spawned_object)
-    if spawned_object and not spawned_object.isDestroyed() then
-        local tag = spawned_object.tag
-        if tag == "Card" or tag == "Deck" then
-            applyCardPhysics(spawned_object)
-        end
-    end
-end
-
-function getTierFromCoords(x, z)
-    if x < -37.0 or x > 23.0 then return nil end
-    if z >= 16.16 and z <= 25.5 then
-        return "S"
-    elseif z >= 9.48 and z < 16.16 then
-        return "A+"
-    elseif z >= 2.80 and z < 9.48 then
-        return "A"
-    elseif z >= -3.88 and z < 2.80 then
-        return "B+"
-    elseif z >= -10.56 and z < -3.88 then
-        return "B"
-    elseif z >= -17.24 and z < -10.56 then
-        return "C+"
-    elseif z >= -24.50 and z < -17.24 then
-        return "C"
-    end
+local function getAlive(guid)
+    local o = getObjectFromGUID(guid)
+    if o and not o.isDestroyed() then return o end
     return nil
 end
 
-function getCardCurrentTier(card)
-    if not card or card.isDestroyed() then return nil, nil end
-    for t_name, list in pairs(tier_cards) do
-        for idx, c in ipairs(list) do
-            if c == card then
-                return t_name, idx
+local function getZoneObjects(guid)
+    local z = getAlive(guid)
+    if not z then return {} end
+    local ok, objs = pcall(function() return z.getObjects() end)
+    if ok and type(objs) == "table" then return objs end
+    return {}
+end
+
+local function applyCardPhysics(obj)
+    if not obj or obj.isDestroyed() then return end
+    local props = {
+        mass = 1.4, drag = 1.2, angular_drag = 2.5,
+        bounciness = 0.0, dynamic_friction = 0.75, static_friction = 0.85
+    }
+    for k, v in pairs(props) do
+        pcall(function() obj[k] = v end)
+    end
+end
+
+local function playerColor(a1, a2)
+    local function fromValue(v)
+        if v == nil then return nil end
+        local tv = type(v)
+        if tv == "string" then
+            if v ~= "" and not tonumber(v) then return v end
+            return nil
+        end
+        if tv == "table" or tv == "userdata" then
+            local ok, col = pcall(function() return v.color end)
+            if ok and type(col) == "string" and col ~= "" and not tonumber(col) then
+                return col
             end
         end
+        return nil
     end
-    return nil, nil
-end
-
-function repackTier(tier)
-    local t_info = TIERS[tier]
-    if not t_info then return end
-
-    local active_cards = {}
-    for _, c in ipairs(tier_cards[tier] or {}) do
-        if c and not c.isDestroyed() and c.tag == "Card" then
-            table.insert(active_cards, c)
-        end
-    end
-
-    if #active_cards > MAX_CAPACITY then
-        broadcastToAll("Тир " .. tier .. " заполнен! Старые карты собраны в стопку.", {0.9, 0.8, 0.3})
-        while #active_cards > MAX_CAPACITY do
-            local old_c = table.remove(active_cards, 1)
-            old_c.setPositionSmooth({25.0, 1.2, t_info.z})
-            old_c.setRotationSmooth({0, 180, 0})
-        end
-    end
-
-    tier_cards[tier] = active_cards
-
-    for i, c in ipairs(active_cards) do
-        local count = i - 1
-        local col = count % MAX_COLS
-        local row = math.floor(count / MAX_COLS)
-        if row > 2 then row = 2 end
-
-        local target_x = -34.85 + col * 1.46
-        local z_offset = 0.0
-        if row == 0 then
-            z_offset = 2.55
-        elseif row == 1 then
-            z_offset = 0.70
-        elseif row == 2 then
-            z_offset = -1.15
-        end
-        local target_z = t_info.z + z_offset
-
-        c.setScale(CARD_SCALE)
-        applyCardPhysics(c)
-        c.setPositionSmooth({target_x, 1.2 + (row * 0.03), target_z})
-        c.setRotationSmooth({0, 180, 0})
-    end
-end
-
-function initTierCardsFromTable()
-    for _, tier in ipairs({"S", "A+", "A", "B+", "B", "C+", "C"}) do
-        tier_cards[tier] = {}
-    end
-    local all = getAllObjects()
-    for _, o in ipairs(all) do
-        if o and not o.isDestroyed() and o.tag == "Card" then
-            local pos = o.getPosition()
-            local t = getTierFromCoords(pos.x, pos.z)
-            if t then
-                table.insert(tier_cards[t], o)
-            end
-        end
-    end
-    for _, tier in ipairs({"S", "A+", "A", "B+", "B", "C+", "C"}) do
-        table.sort(tier_cards[tier], function(a, b)
-            local pa = a.getPosition()
-            local pb = b.getPosition()
-            if math.abs(pa.z - pb.z) > 0.8 then
-                return pa.z > pb.z
-            end
-            return pa.x < pb.x
-        end)
-    end
-end
-
-function onLoad(saved_data)
-    Wait.frames(function()
-        local ok, err = pcall(function()
-            deck_zone = getObjectFromGUID(DECK_ZONE_GUID)
-            draw_zone = getObjectFromGUID(DRAW_ZONE_GUID)
-            ai_zone   = getObjectFromGUID(AI_ZONE_GUID)
-            initTierCardsFromTable()
-
-            local all = getAllObjects()
-            for _, o in ipairs(all) do
-                if o and not o.isDestroyed() and (o.tag == "Card" or o.tag == "Deck") then
-                    applyCardPhysics(o)
-                end
-            end
-
-            -- Инициализация завершена
-        end)
-        if not ok then
-            print("[TableTopCard34] Ошибка инициализации скрипта: " .. tostring(err))
-        end
-    end, 15)
-end
-
-function onSave()
-    local counts = {}
-    for t, list in pairs(tier_cards) do
-        counts[t] = #list
-    end
-    return JSON.encode({ tier_counts = counts })
-end
-
-function onObjectDrop(player_color, dropped_object)
-    if not dropped_object or dropped_object.isDestroyed() then return end
-    if dropped_object.tag ~= "Card" then return end
-
-    local pos = dropped_object.getPosition()
-    local target_tier = getTierFromCoords(pos.x, pos.z)
-    local old_tier, old_idx = getCardCurrentTier(dropped_object)
-
-    if target_tier then
-        if old_tier == target_tier then
-            repackTier(target_tier)
-        else
-            if old_tier then
-                table.remove(tier_cards[old_tier], old_idx)
-                repackTier(old_tier)
-            end
-            table.insert(tier_cards[target_tier], dropped_object)
-            repackTier(target_tier)
-        end
-    else
-        if old_tier then
-            table.remove(tier_cards[old_tier], old_idx)
-            repackTier(old_tier)
-        end
-    end
-end
-
-local function resolvePlayerColor(arg1, arg2)
-    local c = nil
-    if type(arg1) == "userdata" or type(arg1) == "table" then
-        local ok, col = pcall(function() return arg1.color end)
-        if ok and type(col) == "string" and col ~= "" then
-            c = col
-        end
-    elseif type(arg2) == "string" and arg2 ~= "" and not tonumber(arg2) then
-        c = arg2
-    elseif type(arg1) == "string" and arg1 ~= "" and not tonumber(arg1) then
-        c = arg1
-    end
-    if not c or c == "Grey" or c == "Black" then
-        return "White"
-    end
-    return c
+    return fromValue(a1) or fromValue(a2)
 end
 
 local function safeNotify(msg, pcolor, rgb)
-    pcall(function()
-        if pcolor and pcolor ~= "Grey" and Player[pcolor] and Player[pcolor].seated then
-            broadcastToColor(msg, pcolor, rgb or {1, 1, 1})
-        else
-            broadcastToAll(msg, rgb or {1, 1, 1})
+    rgb = rgb or {1, 1, 1}
+    if pcolor then
+        local pl = Player[pcolor]
+        if pl and pl.seated then
+            broadcastToColor(msg, pcolor, rgb)
+            return
         end
-    end)
+    end
+    broadcastToAll(msg, rgb)
 end
 
 local function isCardOrDeck(obj)
@@ -670,23 +510,114 @@ local function isCardOrDeck(obj)
     return tag == "Card" or tag == "Deck"
 end
 
-function getDeckSource()
-    -- 1. Проверяем зону триггера
-    if not deck_zone then deck_zone = getObjectFromGUID(DECK_ZONE_GUID) end
-    if deck_zone then
-        local objs = deck_zone.getObjects()
-        for _, o in ipairs(objs) do
-            if isCardOrDeck(o) then return o end
+-- ========== геометрия тиров ==========
+
+function getTierFromCoords(x, z)
+    if x < -37.0 or x > 23.0 then return nil end
+    if z >= 16.16 and z <= 25.5 then return "S"
+    elseif z >= 9.48 and z < 16.16 then return "A+"
+    elseif z >= 2.80 and z < 9.48 then return "A"
+    elseif z >= -3.88 and z < 2.80 then return "B+"
+    elseif z >= -10.56 and z < -3.88 then return "B"
+    elseif z >= -17.24 and z < -10.56 then return "C+"
+    elseif z >= -24.50 and z < -17.24 then return "C" end
+    return nil
+end
+
+local function slotPosition(tier, index)
+    local col = (index - 1) % MAX_COLS
+    local row = math.floor((index - 1) / MAX_COLS)
+    if row > MAX_ROWS - 1 then row = MAX_ROWS - 1 end
+    local z_off = 2.55
+    if row == 1 then z_off = 0.70 elseif row == 2 then z_off = -1.15 end
+    return { -34.85 + col * 1.46, 1.2 + row * 0.03, TIERS[tier].z + z_off }
+end
+
+local function scanTiers()
+    local res = {}
+    for _, t in ipairs(TIER_ORDER) do res[t] = {} end
+    for _, o in ipairs(getAllObjects()) do
+        if o and not o.isDestroyed() and o.tag == "Card" then
+            local ok, p = pcall(function() return o.getPosition() end)
+            if ok and p then
+                local t = getTierFromCoords(p.x, p.z)
+                if t then table.insert(res[t], o) end
+            end
         end
     end
+    for _, t in ipairs(TIER_ORDER) do
+        table.sort(res[t], function(a, b)
+            local pa, pb = a.getPosition(), b.getPosition()
+            if math.abs(pa.z - pb.z) > 0.8 then return pa.z > pb.z end
+            return pa.x < pb.x
+        end)
+    end
+    return res
+end
 
-    -- 2. Надежный поиск по координатам на столе (верхний слот справа: X >= 25.0, Z > 6.5)
-    local all = getAllObjects()
+local function layoutTier(tier, cards)
+    if not cards then return end
+    for i, c in ipairs(cards) do
+        if c and not c.isDestroyed() then
+            c.setScale(CARD_SCALE)
+            c.setPositionSmooth(slotPosition(tier, i))
+            c.setRotationSmooth({0, 180, 0})
+        end
+    end
+end
+
+local function repackTiers(names)
+    local state = scanTiers()
+    for _, t in ipairs(names or TIER_ORDER) do
+        local list = state[t]
+        if list then
+            if #list > MAX_CAPACITY then
+                broadcastToAll("Тир " .. t .. " заполнен! Лишние карты уходят в стопку сброса.",
+                               {0.9, 0.8, 0.3})
+                for i = #list, MAX_CAPACITY + 1, -1 do
+                    local c = list[i]
+                    if c and not c.isDestroyed() then
+                        c.setPositionSmooth({25.0, 1.2, TIERS[t].z})
+                        c.setRotationSmooth({0, 180, 0})
+                    end
+                    table.remove(list, i)
+                end
+            end
+            layoutTier(t, list)
+        end
+    end
+end
+
+function initTierCardsFromTable()
+    repackTiers(TIER_ORDER)
+end
+
+function repackTier(tier)
+    if TIERS[tier] then repackTiers({tier}) end
+end
+
+function getCardCurrentTier(card)
+    if not card or card.isDestroyed() then return nil, nil end
+    local state = scanTiers()
+    for _, t in ipairs(TIER_ORDER) do
+        for idx, c in ipairs(state[t]) do
+            if c == card then return t, idx end
+        end
+    end
+    return nil, nil
+end
+
+-- ========== поиск колод и текущей карты ==========
+
+function getDeckSource()
+    for _, o in ipairs(getZoneObjects(DECK_ZONE_GUID)) do
+        if isCardOrDeck(o) then return o end
+    end
     local best = nil
-    for _, o in ipairs(all) do
+    for _, o in ipairs(getAllObjects()) do
         if isCardOrDeck(o) then
             local p = o.getPosition()
-            if p.x >= 25.0 and p.z > 6.5 and p.y < 8.0 then
+            if p.x >= 30.0 and p.x <= 40.0 and p.z > 7.0 and p.z <= 20.0 and p.y < 8.0 then
                 if o.tag == "Deck" then return o end
                 best = o
             end
@@ -696,32 +627,13 @@ function getDeckSource()
 end
 
 function getCurrentCard()
-    -- 1. Проверяем зону триггера
-    if not draw_zone then draw_zone = getObjectFromGUID(DRAW_ZONE_GUID) end
-    if draw_zone then
-        local objs = draw_zone.getObjects()
-        for _, o in ipairs(objs) do
-            if o and not o.isDestroyed() and o.tag == "Card" then return o end
-        end
-        for _, o in ipairs(objs) do
-            if o and not o.isDestroyed() and o.tag == "Deck" then return o end
-        end
+    for _, o in ipairs(getZoneObjects(DRAW_ZONE_GUID)) do
+        if o and not o.isDestroyed() and o.tag == "Card" then return o end
     end
-
-    -- 2. Надежный поиск по координатам (центральный слот справа: X >= 25.0, -6.5 <= Z <= 6.5)
-    local all = getAllObjects()
-    for _, o in ipairs(all) do
+    for _, o in ipairs(getAllObjects()) do
         if o and not o.isDestroyed() and o.tag == "Card" then
             local p = o.getPosition()
-            if p.x >= 25.0 and p.z >= -6.5 and p.z <= 6.5 and p.y < 8.0 then
-                return o
-            end
-        end
-    end
-    for _, o in ipairs(all) do
-        if o and not o.isDestroyed() and o.tag == "Deck" then
-            local p = o.getPosition()
-            if p.x >= 25.0 and p.z >= -6.5 and p.z <= 6.5 and p.y < 8.0 then
+            if p.x >= 30.0 and p.x <= 40.0 and p.z >= -6.0 and p.z <= 6.0 and p.y < 8.0 then
                 return o
             end
         end
@@ -730,22 +642,14 @@ function getCurrentCard()
 end
 
 function getAiSource()
-    -- 1. Проверяем зону триггера
-    if not ai_zone then ai_zone = getObjectFromGUID(AI_ZONE_GUID) end
-    if ai_zone then
-        local objs = ai_zone.getObjects()
-        for _, o in ipairs(objs) do
-            if isCardOrDeck(o) then return o end
-        end
+    for _, o in ipairs(getZoneObjects(AI_ZONE_GUID)) do
+        if isCardOrDeck(o) then return o end
     end
-
-    -- 2. Надежный поиск по координатам (нижний слот справа: X >= 25.0, Z < -6.5)
-    local all = getAllObjects()
     local best = nil
-    for _, o in ipairs(all) do
+    for _, o in ipairs(getAllObjects()) do
         if isCardOrDeck(o) then
             local p = o.getPosition()
-            if p.x >= 25.0 and p.z < -6.5 and p.y < 8.0 then
+            if p.x >= 30.0 and p.x <= 40.0 and p.z < -7.0 and p.y < 8.0 then
                 if o.tag == "Deck" then return o end
                 best = o
             end
@@ -754,9 +658,10 @@ function getAiSource()
     return best
 end
 
+-- ========== действия ==========
+
 function takeCardToDraw(source)
     if not source or source.isDestroyed() then return end
-
     if source.tag == "Deck" then
         source.takeObject({
             position = DRAW_POS,
@@ -786,44 +691,38 @@ function takeCardToDraw(source)
     end
 end
 
-function btnDraw(arg1, arg2)
-    local pcolor = resolvePlayerColor(arg1, arg2)
-    local cur = getCurrentCard()
-    if cur then
+function btnDraw(a1, a2)
+    local pcolor = playerColor(a1, a2)
+    if getCurrentCard() then
         safeNotify("Сначала распределите или сбросьте текущую карту!", pcolor, {1, 0.6, 0.2})
         return
     end
-
     local source = getDeckSource()
-
     if not source then
         local ai_source = getAiSource()
-        if ai_source then
-            broadcastToAll("Основная колода закончилась! Берём карты из колоды AI.", {0.4, 0.8, 1})
-            if ai_source.tag == "Deck" then
-                ai_source.setPositionSmooth(DECK_POS)
-                ai_source.setRotationSmooth({0, 180, 180})
-                ai_source.shuffle()
-                Wait.time(function()
-                    if ai_source and not ai_source.isDestroyed() then
-                        takeCardToDraw(ai_source)
-                    end
-                end, 0.6)
-            else
-                takeCardToDraw(ai_source)
-            end
-            return
-        else
-            safeNotify("Колода не найдена или карты закончились! Положите колоду в слот MAIN DECK.", pcolor, {1, 0.3, 0.3})
+        if not ai_source then
+            safeNotify("Колода не найдена или карты закончились! Положите колоду в слот MAIN DECK.",
+                       pcolor, {1, 0.3, 0.3})
             return
         end
+        broadcastToAll("Основная колода закончилась! Берём карты из колоды AI.", {0.4, 0.8, 1})
+        if ai_source.tag == "Deck" then
+            ai_source.setPositionSmooth(DECK_POS)
+            ai_source.setRotationSmooth({0, 180, 180})
+            ai_source.shuffle()
+            Wait.time(function()
+                if ai_source and not ai_source.isDestroyed() then takeCardToDraw(ai_source) end
+            end, 0.6)
+        else
+            takeCardToDraw(ai_source)
+        end
+        return
     end
-
     takeCardToDraw(source)
 end
 
-function btnSFW(arg1, arg2)
-    local pcolor = resolvePlayerColor(arg1, arg2)
+function btnSFW(a1, a2)
+    local pcolor = playerColor(a1, a2)
     local card = getCurrentCard()
     if not card then
         safeNotify("Нет карты в зоне показа для сброса!", pcolor, {1, 0.6, 0.2})
@@ -832,8 +731,8 @@ function btnSFW(arg1, arg2)
     card.destruct()
 end
 
-function btnAI(arg1, arg2)
-    local pcolor = resolvePlayerColor(arg1, arg2)
+function btnAI(a1, a2)
+    local pcolor = playerColor(a1, a2)
     local card = getCurrentCard()
     if not card then
         safeNotify("Нет карты в зоне показа для перемещения в AI!", pcolor, {1, 0.6, 0.2})
@@ -844,58 +743,112 @@ function btnAI(arg1, arg2)
     card.setRotationSmooth({0, 180, 180})
 end
 
-function btnZoomIn(arg1, arg2)
-    local card = getCurrentCard()
-    if not card then return end
+function btnZoomIn(a1, a2)
+    local card = getCurrentCard(); if not card then return end
     local s = card.getScale()
-    local nx = math.min(2.0, s.x * 1.25)
-    local nz = math.min(2.0, s.z * 1.25)
-    card.setScale({nx, s.y, nz})
+    card.setScale({math.min(2.0, s.x * 1.25), s.y, math.min(2.0, s.z * 1.25)})
 end
 
-function btnZoomOut(arg1, arg2)
-    local card = getCurrentCard()
-    if not card then return end
+function btnZoomOut(a1, a2)
+    local card = getCurrentCard(); if not card then return end
     local s = card.getScale()
-    local nx = math.max(0.4, s.x / 1.25)
-    local nz = math.max(0.4, s.z / 1.25)
-    card.setScale({nx, s.y, nz})
+    card.setScale({math.max(0.4, s.x / 1.25), s.y, math.max(0.4, s.z / 1.25)})
 end
 
-function btnZoomReset(arg1, arg2)
-    local card = getCurrentCard()
-    if not card then return end
+function btnZoomReset(a1, a2)
+    local card = getCurrentCard(); if not card then return end
     card.setScale(CARD_SCALE)
 end
 
+local function moveCardToTier(card, tier)
+    local t_info = TIERS[tier]; if not t_info then return end
+    local p = card.getPosition()
+    local old_tier = getTierFromCoords(p.x, p.z)
+
+    local state = scanTiers()
+    for _, t in ipairs(TIER_ORDER) do
+        for i = #state[t], 1, -1 do
+            if state[t][i] == card then table.remove(state[t], i) end
+        end
+    end
+    table.insert(state[tier], card)
+
+    if old_tier and old_tier ~= tier then layoutTier(old_tier, state[old_tier]) end
+    layoutTier(tier, state[tier])
+end
+
 function placeCardInTier(tier, pcolor)
+    if not TIERS[tier] then return end
     local card = getCurrentCard()
     if not card then
         safeNotify("Сначала возьмите карту кнопкой [ВЗЯТЬ КАРТУ]!", pcolor, {1, 0.6, 0.2})
         return
     end
-
-    local t_info = TIERS[tier]
-    if not t_info then return end
-
-    local old_tier, old_idx = getCardCurrentTier(card)
-    if old_tier then
-        table.remove(tier_cards[old_tier], old_idx)
-        repackTier(old_tier)
-    end
-
-    table.insert(tier_cards[tier], card)
-    repackTier(tier)
+    moveCardToTier(card, tier)
 end
 
-function btnTier_S(a1, a2)  placeCardInTier("S", resolvePlayerColor(a1, a2)) end
-function btnTier_Sp(a1, a2) placeCardInTier("A+", resolvePlayerColor(a1, a2)) end
-function btnTier_Ap(a1, a2) placeCardInTier("A+", resolvePlayerColor(a1, a2)) end
-function btnTier_A(a1, a2)  placeCardInTier("A", resolvePlayerColor(a1, a2)) end
-function btnTier_Bp(a1, a2) placeCardInTier("B+", resolvePlayerColor(a1, a2)) end
-function btnTier_B(a1, a2)  placeCardInTier("B", resolvePlayerColor(a1, a2)) end
-function btnTier_Cp(a1, a2) placeCardInTier("C+", resolvePlayerColor(a1, a2)) end
-function btnTier_C(a1, a2)  placeCardInTier("C", resolvePlayerColor(a1, a2)) end
+function btnTier_S(a1, a2)  placeCardInTier("S",  playerColor(a1, a2)) end
+function btnTier_Ap(a1, a2) placeCardInTier("A+", playerColor(a1, a2)) end
+function btnTier_Sp(a1, a2) placeCardInTier("A+", playerColor(a1, a2)) end
+function btnTier_A(a1, a2)  placeCardInTier("A",  playerColor(a1, a2)) end
+function btnTier_Bp(a1, a2) placeCardInTier("B+", playerColor(a1, a2)) end
+function btnTier_B(a1, a2)  placeCardInTier("B",  playerColor(a1, a2)) end
+function btnTier_Cp(a1, a2) placeCardInTier("C+", playerColor(a1, a2)) end
+function btnTier_C(a1, a2)  placeCardInTier("C",  playerColor(a1, a2)) end
+
+-- ========== события ==========
+
+function onObjectSpawn(spawned_object)
+    if spawned_object and not spawned_object.isDestroyed() then
+        local tag = spawned_object.tag
+        if tag == "Card" or tag == "Deck" then applyCardPhysics(spawned_object) end
+    end
+end
+
+function onObjectDrop(player_color, dropped_object)
+    if not dropped_object or dropped_object.isDestroyed() then return end
+    if dropped_object.tag ~= "Card" then return end
+    local p = dropped_object.getPosition()
+    local tier = getTierFromCoords(p.x, p.z)
+    if tier then
+        repackTiers({tier})
+    else
+        repackTiers(TIER_ORDER)
+    end
+end
+
+function onLoad(saved_data)
+    Wait.frames(function()
+        local ok, err = pcall(function()
+            for _, o in ipairs(getAllObjects()) do
+                if o and not o.isDestroyed() and (o.tag == "Card" or o.tag == "Deck") then
+                    applyCardPhysics(o)
+                end
+            end
+        end)
+        if not ok then debugLog("onLoad: " .. tostring(err)) end
+    end, 15)
+end
+
+-- Ошибки клика больше не проглатываются молча.
+local function guard(name)
+    local fn = _G[name]
+    if type(fn) ~= "function" then return end
+    _G[name] = function(a1, a2)
+        local ok, err = pcall(fn, a1, a2)
+        if not ok then
+            local msg = "[TableTopCard34] " .. name .. ": " .. tostring(err)
+            printToAll(msg, {1, 0.45, 0.45})
+            log(msg)
+        end
+    end
+end
+
+for _, n in ipairs({
+    "btnDraw", "btnSFW", "btnAI", "btnZoomIn", "btnZoomOut", "btnZoomReset",
+    "btnTier_S", "btnTier_Ap", "btnTier_Sp", "btnTier_A", "btnTier_Bp",
+    "btnTier_B", "btnTier_Cp", "btnTier_C"
+}) do guard(n) end
 '''
 
 
@@ -2368,10 +2321,10 @@ class DeckGenerator:
             "Snap": True,
             "IgnoreFoW": False,
             "MeasureMovement": False,
-            "DragSelectable": True,
-            "Autoraise": True,
-            "Sticky": True,
-            "Tooltip": True,
+            "DragSelectable": False,
+            "Autoraise": False,
+            "Sticky": False,
+            "Tooltip": False,
             "GridProjection": False,
             "HideWhenFaceDown": True,
             "Hands": False,
