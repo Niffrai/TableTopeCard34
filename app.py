@@ -714,8 +714,6 @@ def ensure_game_hand_triggers(data: dict) -> bool:
     new_lua = get_tier_table_lua_script()
     if data.get("LuaScript") != new_lua:
         data["LuaScript"] = new_lua
-        changed = True
-    if "LuaScriptState" not in data:
         data["LuaScriptState"] = ""
         changed = True
 
